@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add p sitemap.xml
+          git add p sitemap.xml index.html
           if [ -d blog ]; then git add blog; fi
           if git diff --cached --quiet; then
             echo "沒有變動，跳過"

@@ -21,10 +21,82 @@
   <meta name="twitter:title" content="UniEmbassy 校園大使館 · 台灣校園大使機會平台" />
   <meta name="twitter:description" content="一站看遍全台校園大使計畫。任務獎金、產品體驗、實習門票、履歷加分。" />
   <meta name="twitter:image" content="https://uniembassy.tw/og-image.png?v=2" />
-  <link rel="stylesheet" href="styles.css?v=53" />
+  <link rel="stylesheet" href="styles.css?v=54" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#1a1a1a" />
+  <!-- 結構化資料：告訴搜尋引擎和 AI 這個網站是誰、這頁在講什麼。
+       dateModified 由 tools/build-program-pages.mjs 自動更新（跟下面「計畫清單更新於」同一個日期）；
+       FAQPage 的問答要跟頁面上「常見問題」的文字一致。 -->
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://uniembassy.tw/#organization",
+      "name": "UniEmbassy 校園大使館",
+      "alternateName": "UniEmbassy",
+      "url": "https://uniembassy.tw/",
+      "logo": "https://uniembassy.tw/icons/apple-touch-icon.png"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://uniembassy.tw/#website",
+      "name": "UniEmbassy 校園大使館",
+      "url": "https://uniembassy.tw/",
+      "inLanguage": "zh-TW",
+      "publisher": { "@id": "https://uniembassy.tw/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://uniembassy.tw/#webpage",
+      "url": "https://uniembassy.tw/",
+      "name": "UniEmbassy 校園大使館 · 台灣校園大使機會平台",
+      "description": "一站看遍全台校園大使計畫，任務獎金、產品體驗、實習門票、履歷加分，新機會持續上架。",
+      "inLanguage": "zh-TW",
+      "isPartOf": { "@id": "https://uniembassy.tw/#website" },
+      "about": { "@id": "https://uniembassy.tw/#organization" },
+      "dateModified": "2026-12-03"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "校園大使是什麼？",
+          "acceptedAnswer": { "@type": "Answer", "text": "校園大使是品牌或組織在校園裡的學生合作夥伴，常見任務有經營社群、製作內容、辦校園活動和收集同學的回饋。多數是任務制，不用每天進辦公室。" }
+        },
+        {
+          "@type": "Question",
+          "name": "當校園大使有薪水嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "不一定。有的計畫給時薪或每月任務獎金，有的用稿費和分潤計算，也有只提供產品、證書和培訓的。上方清單可以勾「只看有薪」篩選。" }
+        },
+        {
+          "@type": "Question",
+          "name": "校園大使算實習嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "一般不算。實習是進公司、在主管底下做部門的日常工作；校園大使多半在校園和線上以任務的方式合作。兩者都能寫進履歷，只是寫法不同。" }
+        },
+        {
+          "@type": "Question",
+          "name": "當校園大使有用嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "要看你挑的計畫和投入的程度。任務有實質內容、有固定窗口、能留下作品的計畫，對履歷和申請實習都有幫助；如果只有轉發和拉人，就要多想一下。" }
+        },
+        {
+          "@type": "Question",
+          "name": "要怎麼報名校園大使？",
+          "acceptedAnswer": { "@type": "Answer", "text": "在上方清單點開有興趣的計畫，看完任務、時數和福利，再從「前往報名」連到主辦單位的報名頁。送出前先把相關經歷整理好。" }
+        },
+        {
+          "@type": "Question",
+          "name": "品牌要怎麼招募校園大使？",
+          "acceptedAnswer": { "@type": "Answer", "text": "到廠商投稿頁填寫計畫內容和報名連結，免費、免註冊，審核通過就會上架。還在評估的話，可以先看校園大使能帶來哪些效益。" }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <!-- Nav -->
@@ -50,6 +122,8 @@
     </div>
   </header>
 
+  <!-- 主要內容：標語、介紹、計畫清單、常見問題都放在 main 裡，搜尋引擎和 AI 才會當成這頁的重點 -->
+  <main>
   <!-- Hero -->
   <section class="hero wrap">
     <span class="eyebrow">🎓 全台校園大使機會，一站看遍</span>
@@ -103,11 +177,13 @@
   </section>
 
   <!-- Programs -->
-  <main class="wrap" id="programs">
+  <section class="wrap" id="programs">
     <div class="section-head">
       <div>
         <h2>探索計畫</h2>
         <div class="sub" id="resultCount">載入中…</div>
+        <!-- 日期由 tools/build-program-pages.mjs 自動更新：上架中的計畫內容有變動才會改，不要手動改 -->
+        <div class="home-updated">計畫清單更新於 <time id="programsUpdated" datetime="2026-12-03" data-list-hash="41ba5f9b2641">2026-12-03</time></div>
       </div>
       <a href="report.html" class="btn ghost sm">🕵️ 看到新計畫？提報 +30 分</a>
     </div>
@@ -127,7 +203,7 @@
 
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" style="display:none;">找不到符合條件的計畫，換個篩選條件試試 🔍</div>
-  </main>
+  </section>
 
   <!-- 貢獻排行榜 band -->
   <section class="wrap" id="homeLb" style="display:none;">
@@ -137,6 +213,49 @@
       <a href="network.html#leaderboard" class="home-lb-link">看完整排行 →</a>
     </div>
   </section>
+
+  <!-- 常見問題：文字要跟 <head> 裡 FAQPage 結構化資料的問答一致，改一邊就要改另一邊 -->
+  <section class="about-sec tint home-faq" id="faq">
+    <div class="wrap">
+      <div class="about-sec-head">
+        <h2>關於校園大使的<span class="u">常見問題<svg viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M2 6 Q30 2 60 6 T118 5" stroke="#a9d9ea" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span></h2>
+        <p>第一次接觸校園大使？報名前最常問的幾題，先在這裡看答案。</p>
+      </div>
+      <div class="about-myths">
+        <div class="myth">
+          <span class="tag">Q1</span>
+          <h3 class="q">校園大使是什麼？</h3>
+          <div class="a">校園大使是品牌或組織在校園裡的學生合作夥伴，常見任務有經營社群、製作內容、辦校園活動和收集同學的回饋。多數是任務制，不用每天進辦公室。<a href="about.html">看完整介紹</a></div>
+        </div>
+        <div class="myth">
+          <span class="tag">Q2</span>
+          <h3 class="q">當校園大使有薪水嗎？</h3>
+          <div class="a">不一定。有的計畫給時薪或每月任務獎金，有的用稿費和分潤計算，也有只提供產品、證書和培訓的。上方清單可以勾「只看有薪」篩選。<a href="blog/campus-ambassador-salary/">報酬型態怎麼比較</a></div>
+        </div>
+        <div class="myth">
+          <span class="tag">Q3</span>
+          <h3 class="q">校園大使算實習嗎？</h3>
+          <div class="a">一般不算。實習是進公司、在主管底下做部門的日常工作；校園大使多半在校園和線上以任務的方式合作。兩者都能寫進履歷，只是寫法不同。<a href="blog/campus-ambassador-vs-internship/">差別與選擇方法</a></div>
+        </div>
+        <div class="myth">
+          <span class="tag">Q4</span>
+          <h3 class="q">當校園大使有用嗎？</h3>
+          <div class="a">要看你挑的計畫和投入的程度。任務有實質內容、有固定窗口、能留下作品的計畫，對履歷和申請實習都有幫助；如果只有轉發和拉人，就要多想一下。<a href="blog/campus-ambassador-worth-it/">怎麼判斷值不值得</a></div>
+        </div>
+        <div class="myth">
+          <span class="tag">Q5</span>
+          <h3 class="q">要怎麼報名校園大使？</h3>
+          <div class="a">在上方清單點開有興趣的計畫，看完任務、時數和福利，再從「前往報名」連到主辦單位的報名頁。送出前先把相關經歷整理好。<a href="blog/campus-ambassador-resume/">履歷怎麼寫</a></div>
+        </div>
+        <div class="myth">
+          <span class="tag">Q6</span>
+          <h3 class="q">品牌要怎麼招募校園大使？</h3>
+          <div class="a">到<a href="submit.html">廠商投稿頁</a>填寫計畫內容和報名連結，免費、免註冊，審核通過就會上架。還在評估的話，可以先看校園大使能帶來哪些效益。<a href="blog/why-brands-need-campus-ambassadors/">效益與趨勢</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </main>
 
   <!-- Footer -->
   <footer>
@@ -317,12 +436,12 @@
 
   <!-- Supabase JS（雲端模式用；本機模式不影響）-->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="config.js?v=53"></script>
-  <script src="data.js?v=53"></script>
-  <script src="db.js?v=53"></script>
-  <script src="authui.js?v=53"></script>
-  <script src="app.js?v=53"></script>
-  <script src="nav.js?v=53"></script>
-  <script src="install.js?v=53"></script>
+  <script src="config.js?v=54"></script>
+  <script src="data.js?v=54"></script>
+  <script src="db.js?v=54"></script>
+  <script src="authui.js?v=54"></script>
+  <script src="app.js?v=54"></script>
+  <script src="nav.js?v=54"></script>
+  <script src="install.js?v=54"></script>
 </body>
 </html>
