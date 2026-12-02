@@ -136,6 +136,7 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
       <nav class="nav-links">
         <a href="/">找計畫</a>
         <a href="/about.html">什麼是校園大使</a>
+        <a href="/blog/">攻略文章</a>
         <a href="/events.html">活動</a>
       </nav>
     </div>
@@ -203,17 +204,41 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
 `;
 }
 
-function sitemapXML(slugs) {
+// 部落格的 sitemap 項目：讀 build-blog 產出的清單 blog/posts.json（＝真的有頁面的文章）。
+// 不直接讀 Markdown，所以某篇文章寫壞、沒產出頁面時，sitemap 不會列出打不開的網址，
+// 也不會把還在線上的舊文章拿掉。清單不存在或壞掉就當作沒有文章。
+async function readBlogEntries() {
+  let list;
+  try {
+    list = JSON.parse(await readFile(join(ROOT, "blog", "posts.json"), "utf8"));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) return [];
+  const posts = list.filter((p) =>
+    p && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug) && /^\d{4}-\d{2}-\d{2}$/.test(p.updatedAt) &&
+    existsSync(join(ROOT, "blog", p.slug, "index.html")));
+  if (posts.length === 0) return [];
+  const newest = posts.map((p) => p.updatedAt).sort().at(-1);
+  return [
+    { loc: "/blog/", lastmod: newest, freq: "weekly", pri: "0.8" },
+    ...posts.map((p) => ({ loc: `/blog/${p.slug}/`, lastmod: p.updatedAt, freq: "monthly", pri: "0.7" })),
+  ];
+}
+
+// blogEntries 的 lastmod 用文章自己的更新日，不是今天
+function sitemapXML(slugs, blogEntries = []) {
   const d = today();
   const urls = [
     ...STATIC_PAGES.map((s) => ({ loc: SITE + s.loc, freq: s.freq, pri: s.pri })),
+    ...blogEntries.map((b) => ({ loc: SITE + b.loc, freq: b.freq, pri: b.pri, lastmod: b.lastmod })),
     ...slugs.map((s) => ({ loc: `${SITE}/p/${s}/`, freq: "weekly", pri: "0.8" })),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url>
     <loc>${u.loc}</loc>
-    <lastmod>${d}</lastmod>
+    <lastmod>${u.lastmod || d}</lastmod>
     <changefreq>${u.freq}</changefreq>
     <priority>${u.pri}</priority>
   </url>`).join("\n")}
@@ -259,12 +284,13 @@ async function main() {
     }
   }
 
-  await writeFile(join(ROOT, "sitemap.xml"), sitemapXML([...seen.keys()]), "utf8");
+  const blogEntries = await readBlogEntries();
+  await writeFile(join(ROOT, "sitemap.xml"), sitemapXML([...seen.keys()], blogEntries), "utf8");
 
   console.log(`✓ 產生 ${seen.size} 個計畫獨立頁`);
   if (removed.length) console.log(`✓ 清掉 ${removed.length} 個已下架殘頁：${removed.join(", ")}`);
   if (skipped.length) console.log(`⚠️ 跳過 ${skipped.length} 筆：${skipped.join("、")}`);
-  console.log(`✓ sitemap.xml 共 ${STATIC_PAGES.length + seen.size} 個網址`);
+  console.log(`✓ sitemap.xml 共 ${STATIC_PAGES.length + blogEntries.length + seen.size} 個網址（其中文章 ${blogEntries.length} 個）`);
 }
 
 main().catch((err) => {
