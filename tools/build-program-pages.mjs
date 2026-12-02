@@ -13,11 +13,13 @@ import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { programsFingerprint, stampHomeUpdated, taipeiToday } from "./home-stamp.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://uniembassy.tw";
 const OG_IMAGE = `${SITE}/og-image.png?v=2`;
-const ASSET_VER = "45";           // 跟 HTML 的 ?v= 版控一致，改版時一起調
+// 跟全站 HTML 的 ?v= 版本號一致：執行時從首頁讀，改版 bump 之後重產就會跟上，不用另外改這裡
+let ASSET_VER = "1";
 const PAGES_DIR = join(ROOT, "p");
 
 // 首頁以外的公開頁（sitemap 用；順序＝重要性）
@@ -61,6 +63,11 @@ async function readConfig() {
   const key = pick("SUPABASE_KEY");
   if (!url || !key) throw new Error("config.js 讀不到 SUPABASE_URL / SUPABASE_KEY");
   return { url, key };
+}
+
+async function readAssetVersion() {
+  const html = await readFile(join(ROOT, "index.html"), "utf8");
+  return (html.match(/styles\.css\?v=(\d+)/) || [])[1] || "1";
 }
 
 async function fetchLivePrograms({ url, key }) {
@@ -257,6 +264,8 @@ async function main() {
     throw new Error("查到 0 筆上架計畫，判定為異常（避免誤刪既有頁面），中止不動任何檔案");
   }
 
+  ASSET_VER = await readAssetVersion();
+
   const seen = new Map();
   const skipped = [];
   for (const p of rows) {
@@ -287,9 +296,16 @@ async function main() {
   const blogEntries = await readBlogEntries();
   await writeFile(join(ROOT, "sitemap.xml"), sitemapXML([...seen.keys()], blogEntries), "utf8");
 
+  // 首頁「計畫清單更新於」：上架中計畫的內容有變才換成今天，沒變就不動（見 home-stamp.mjs）
+  const homePath = join(ROOT, "index.html");
+  const date = taipeiToday();
+  const stamped = stampHomeUpdated(await readFile(homePath, "utf8"), { hash: programsFingerprint(rows), date });
+  if (stamped.changed) await writeFile(homePath, stamped.html, "utf8");
+
   console.log(`✓ 產生 ${seen.size} 個計畫獨立頁`);
   if (removed.length) console.log(`✓ 清掉 ${removed.length} 個已下架殘頁：${removed.join(", ")}`);
   if (skipped.length) console.log(`⚠️ 跳過 ${skipped.length} 筆：${skipped.join("、")}`);
+  console.log(stamped.changed ? `✓ 計畫內容有變動，首頁更新日期改成 ${date}` : "✓ 計畫內容沒變，首頁更新日期不動");
   console.log(`✓ sitemap.xml 共 ${STATIC_PAGES.length + blogEntries.length + seen.size} 個網址（其中文章 ${blogEntries.length} 個）`);
 }
 
