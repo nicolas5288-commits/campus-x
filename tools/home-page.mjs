@@ -93,7 +93,7 @@ export function staticProgramCards(programs, { today, slugOf }) {
       `<span class="tag ${p.paid ? "paid" : "unpaid"}">${p.paid ? "有薪" : "無薪"}</span>`,
       p.category ? `<span class="tag">${esc(p.category)}</span>` : "",
       p.location ? `<span class="tag">${esc(p.location)}</span>` : "",
-    ].filter(Boolean).join("");
+    ].filter(Boolean).join(" "); // 標籤之間留空白（.tags 是 flex，畫面上看不出來），不然只讀原始碼的工具會把「有薪3C 科技」黏成一個字
     return `      <a class="card" href="${esc(href)}">
         <div class="card-top"><div class="card-emoji">${esc(p.emoji || "📌")}</div></div>
         <div>

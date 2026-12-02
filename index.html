@@ -21,7 +21,7 @@
   <meta name="twitter:title" content="UniEmbassy 校園大使館 · 台灣校園大使機會平台" />
   <meta name="twitter:description" content="一站看遍全台校園大使計畫。任務獎金、產品體驗、實習門票、履歷加分。" />
   <meta name="twitter:image" content="https://uniembassy.tw/og-image.png?v=2" />
-  <link rel="stylesheet" href="styles.css?v=54" />
+  <link rel="stylesheet" href="styles.css?v=55" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#1a1a1a" />
@@ -134,9 +134,9 @@
       <a href="about.html" class="btn ghost">什麼是校園大使</a>
     </div>
     <div class="hero-stats">
-      <div class="stat"><b id="statCount">6</b><span>個計畫上架中</span></div>
-      <div class="stat"><b id="statPaid">3</b><span>個有薪機會</span></div>
-      <div class="stat"><b>10+</b><span>個產業領域</span></div>
+      <div class="stat"><b id="statCount">6</b> <span>個計畫上架中</span></div>
+      <div class="stat"><b id="statPaid">3</b> <span>個有薪機會</span></div>
+      <div class="stat"><b>10+</b> <span>個產業領域</span></div>
     </div>
   </section>
 
@@ -191,7 +191,20 @@
     <div class="filters">
       <div class="filter-row">
         <div class="select-box">
-          <select id="catSelect"></select>
+          <!-- 選項要跟 data.js 的 window.CATEGORIES 一致（tools/home.test.mjs 會檢查）；app.js 載入後會重建 -->
+          <select id="catSelect">
+            <option value="全部">全部產業</option>
+            <option value="3C 科技">3C 科技</option>
+            <option value="軟體工具">軟體工具</option>
+            <option value="美妝">美妝</option>
+            <option value="消費品">消費品</option>
+            <option value="時尚配件">時尚配件</option>
+            <option value="餐飲外送">餐飲外送</option>
+            <option value="金融">金融</option>
+            <option value="旅遊">旅遊</option>
+            <option value="教育">教育</option>
+            <option value="媒體／職涯">媒體／職涯</option>
+          </select>
         </div>
         <label class="toggle"><input type="checkbox" id="recruitingOnly" /> 🟢 招募中</label>
         <label class="toggle"><input type="checkbox" id="paidOnly" /> 只看有薪</label>
@@ -211,7 +224,7 @@
           <div class="brand">工業技術研究院 ITRI</div>
         </div>
         <div class="desc">把科技研發轉譯成大眾易懂內容，經營社群、串聯校園與工研院資源。</div>
-        <div class="tags"><span class="tag paid">有薪</span><span class="tag">3C 科技</span><span class="tag">遠距</span></div>
+        <div class="tags"><span class="tag paid">有薪</span> <span class="tag">3C 科技</span> <span class="tag">遠距</span></div>
         <div class="card-foot">
           <span class="deadline">長期招募</span>
           <span class="btn ghost sm">看詳情</span>
@@ -224,7 +237,7 @@
           <div class="brand">建準電機</div>
         </div>
         <div class="desc">報名到9/6、2萬一年、限大二以上</div>
-        <div class="tags"><span class="tag unpaid">無薪</span><span class="tag">其他</span></div>
+        <div class="tags"><span class="tag unpaid">無薪</span> <span class="tag">其他</span></div>
         <div class="card-foot">
           <span class="deadline">長期招募</span>
           <span class="btn ghost sm">看詳情</span>
@@ -250,7 +263,7 @@
 2. 篩選方式：履歷寄件 ➔ 線上面試 ➔ 錄取通知 
 3. 報名信箱：support@immersivetranslate.com 信件主旨：［校園大使申請］學校+科系+年級
 👉 名額有限，額滿即提前截止！快 Tag 你身邊最懂 AI 的朋友一起來申請！</div>
-        <div class="tags"><span class="tag unpaid">無薪</span><span class="tag">其他</span></div>
+        <div class="tags"><span class="tag unpaid">無薪</span> <span class="tag">其他</span></div>
         <div class="card-foot">
           <span class="deadline">長期招募</span>
           <span class="btn ghost sm">看詳情</span>
@@ -263,7 +276,7 @@
           <div class="brand">Setoworks Taiwan</div>
         </div>
         <div class="desc">搶先體驗韓國新產品，參與行銷企劃、內容創作與市場調查，累積品牌實戰經驗！</div>
-        <div class="tags"><span class="tag unpaid">無薪</span><span class="tag">媒體／職涯</span><span class="tag">北部</span></div>
+        <div class="tags"><span class="tag unpaid">無薪</span> <span class="tag">媒體／職涯</span> <span class="tag">北部</span></div>
         <div class="card-foot">
           <span class="deadline">長期招募</span>
           <span class="btn ghost sm">看詳情</span>
@@ -276,7 +289,7 @@
           <div class="brand">朵法亞 Darphia</div>
         </div>
         <div class="desc">校園寢具推廣，免費體驗朵法亞寢具，還有機會獲得「校園好眠創作獎金」！</div>
-        <div class="tags"><span class="tag paid">有薪</span><span class="tag">消費品</span><span class="tag">全台</span></div>
+        <div class="tags"><span class="tag paid">有薪</span> <span class="tag">消費品</span> <span class="tag">全台</span></div>
         <div class="card-foot">
           <span class="deadline">已截止</span>
           <span class="btn ghost sm">看詳情</span>
@@ -289,7 +302,7 @@
           <div class="brand">Evol享樂卡校園大使/享樂卡智慧科技有限公司</div>
         </div>
         <div class="desc">平台新功能搶先體驗＋每個月獎金放送</div>
-        <div class="tags"><span class="tag paid">有薪</span><span class="tag">3C 科技</span><span class="tag">全台</span></div>
+        <div class="tags"><span class="tag paid">有薪</span> <span class="tag">3C 科技</span> <span class="tag">全台</span></div>
         <div class="card-foot">
           <span class="deadline">已截止</span>
           <span class="btn ghost sm">看詳情</span>
@@ -297,6 +310,46 @@
       </a>
     <!-- programs:end --></div>
     <div class="empty" id="empty" style="display:none;">找不到符合條件的計畫，換個篩選條件試試 🔍</div>
+  </section>
+
+  <!-- UniEmbassy 能幫你什麼：說清楚這個網站提供什麼、給誰用、為什麼需要。內容只寫網站上真的有的功能 -->
+  <section class="about-sec home-for" id="for-who">
+    <div class="wrap">
+      <div class="about-sec-head">
+        <h2>UniEmbassy 能幫你<span class="u">什麼？<svg viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M2 6 Q30 2 60 6 T118 5" stroke="#ffe28a" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span></h2>
+        <p>校園大使的招募消息散在各品牌的官網、社群和 Dcard，截止日也各不相同，很容易錯過。UniEmbassy 校園大使館把台灣的校園大使計畫整理在同一個地方，學生找計畫、品牌找學生，都從這裡開始。</p>
+      </div>
+      <div class="home-for-cols">
+        <div class="home-for-col">
+          <span class="eyebrow">🎓 給學生</span>
+          <h3>想當校園大使，從這裡找機會</h3>
+          <ul>
+            <li><b>一次看完各品牌的招募</b> 產業、有薪無薪、截止日都整理好，可以篩選、收藏，也能把幾個計畫並排比較。</li>
+            <li><b>報名前先看心得</b> 學長姐留下的參與心得和面試經驗，讓你先知道任務實際在做什麼。</li>
+            <li><b>許願和提報</b> 在許願池點名想合作的品牌；看到新計畫可以提報，上架後拿 +30 貢獻積分。</li>
+            <li><b>建立大使名片</b> 上任後建立自己的大使名片，在人脈網找到同校、同計畫的夥伴。</li>
+          </ul>
+          <div class="home-for-links">
+            <a href="#programs" class="btn sm">開始找計畫</a>
+            <a href="about.html" class="btn ghost sm">校園大使完整介紹</a>
+          </div>
+        </div>
+        <div class="home-for-col">
+          <span class="eyebrow">🏢 給品牌</span>
+          <h3>想招募校園大使，讓學生看見你</h3>
+          <ul>
+            <li><b>免費刊登</b> 不用註冊，填好計畫內容和報名連結，審核通過就上架。</li>
+            <li><b>每個計畫都有獨立頁</b> 方便分享，也會放進網站地圖，讓搜尋引擎找得到。</li>
+            <li><b>看見學生的需求</b> 許願池裡看得到學生主動點名想合作的品牌。</li>
+            <li><b>留下真實口碑</b> 心得牆把大使的真實回饋留下來；人脈網裡也有做過大使、可以直接聯繫的學生。</li>
+          </ul>
+          <div class="home-for-links">
+            <a href="submit.html" class="btn sm">免費刊登計畫</a>
+            <a href="for-brands.html" class="btn ghost sm">看品牌合作方式</a>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 貢獻排行榜 band -->
@@ -319,32 +372,32 @@
         <div class="myth">
           <span class="tag">Q1</span>
           <h3 class="q">校園大使是什麼？</h3>
-          <div class="a">校園大使是品牌或組織在校園裡的學生合作夥伴，常見任務有經營社群、製作內容、辦校園活動和收集同學的回饋。多數是任務制，不用每天進辦公室。<a href="about.html">看完整介紹</a></div>
+          <div class="a">校園大使是品牌或組織在校園裡的學生合作夥伴，常見任務有經營社群、製作內容、辦校園活動和收集同學的回饋。多數是任務制，不用每天進辦公室。 <a href="about.html">看完整介紹</a></div>
         </div>
         <div class="myth">
           <span class="tag">Q2</span>
           <h3 class="q">當校園大使有薪水嗎？</h3>
-          <div class="a">不一定。有的計畫給時薪或每月任務獎金，有的用稿費和分潤計算，也有只提供產品、證書和培訓的。上方清單可以勾「只看有薪」篩選。<a href="blog/campus-ambassador-salary/">報酬型態怎麼比較</a></div>
+          <div class="a">不一定。有的計畫給時薪或每月任務獎金，有的用稿費和分潤計算，也有只提供產品、證書和培訓的。上方清單可以勾「只看有薪」篩選。 <a href="blog/campus-ambassador-salary/">報酬型態怎麼比較</a></div>
         </div>
         <div class="myth">
           <span class="tag">Q3</span>
           <h3 class="q">校園大使算實習嗎？</h3>
-          <div class="a">一般不算。實習是進公司、在主管底下做部門的日常工作；校園大使多半在校園和線上以任務的方式合作。兩者都能寫進履歷，只是寫法不同。<a href="blog/campus-ambassador-vs-internship/">差別與選擇方法</a></div>
+          <div class="a">一般不算。實習是進公司、在主管底下做部門的日常工作；校園大使多半在校園和線上以任務的方式合作。兩者都能寫進履歷，只是寫法不同。 <a href="blog/campus-ambassador-vs-internship/">差別與選擇方法</a></div>
         </div>
         <div class="myth">
           <span class="tag">Q4</span>
           <h3 class="q">當校園大使有用嗎？</h3>
-          <div class="a">要看你挑的計畫和投入的程度。任務有實質內容、有固定窗口、能留下作品的計畫，對履歷和申請實習都有幫助；如果只有轉發和拉人，就要多想一下。<a href="blog/campus-ambassador-worth-it/">怎麼判斷值不值得</a></div>
+          <div class="a">要看你挑的計畫和投入的程度。任務有實質內容、有固定窗口、能留下作品的計畫，對履歷和申請實習都有幫助；如果只有轉發和拉人，就要多想一下。 <a href="blog/campus-ambassador-worth-it/">怎麼判斷值不值得</a></div>
         </div>
         <div class="myth">
           <span class="tag">Q5</span>
           <h3 class="q">要怎麼報名校園大使？</h3>
-          <div class="a">在上方清單點開有興趣的計畫，看完任務、時數和福利，再從「前往報名」連到主辦單位的報名頁。送出前先把相關經歷整理好。<a href="blog/campus-ambassador-resume/">履歷怎麼寫</a></div>
+          <div class="a">在上方清單點開有興趣的計畫，看完任務、時數和福利，再從「前往報名」連到主辦單位的報名頁。送出前先把相關經歷整理好。 <a href="blog/campus-ambassador-resume/">履歷怎麼寫</a></div>
         </div>
         <div class="myth">
           <span class="tag">Q6</span>
           <h3 class="q">品牌要怎麼招募校園大使？</h3>
-          <div class="a">到<a href="submit.html">廠商投稿頁</a>填寫計畫內容和報名連結，免費、免註冊，審核通過就會上架。還在評估的話，可以先看校園大使能帶來哪些效益。<a href="blog/why-brands-need-campus-ambassadors/">效益與趨勢</a></div>
+          <div class="a">到<a href="submit.html">廠商投稿頁</a>填寫計畫內容和報名連結，免費、免註冊，審核通過就會上架。還在評估的話，可以先看校園大使能帶來哪些效益。 <a href="blog/why-brands-need-campus-ambassadors/">效益與趨勢</a></div>
         </div>
       </div>
     </div>
@@ -530,12 +583,12 @@
 
   <!-- Supabase JS（雲端模式用；本機模式不影響）-->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="config.js?v=54"></script>
-  <script src="data.js?v=54"></script>
-  <script src="db.js?v=54"></script>
-  <script src="authui.js?v=54"></script>
-  <script src="app.js?v=54"></script>
-  <script src="nav.js?v=54"></script>
-  <script src="install.js?v=54"></script>
+  <script src="config.js?v=55"></script>
+  <script src="data.js?v=55"></script>
+  <script src="db.js?v=55"></script>
+  <script src="authui.js?v=55"></script>
+  <script src="app.js?v=55"></script>
+  <script src="nav.js?v=55"></script>
+  <script src="install.js?v=55"></script>
 </body>
 </html>

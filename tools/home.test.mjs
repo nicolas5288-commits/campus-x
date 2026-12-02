@@ -56,7 +56,7 @@ test("首頁的標記、常見問題和結構化資料對得上", async () => {
   const cards = [...html.matchAll(/<h3 class="q">(.*?)<\/h3>\s*<div class="a">(.*?)<\/div>/g)];
   assert.equal(cards.length, faq.length);
   cards.forEach(([, question, answerHtml], i) => {
-    const answer = answerHtml.replace(/<a [^>]*>[^<]*<\/a>$/, "").replace(/<[^>]+>/g, "");
+    const answer = answerHtml.replace(/<a [^>]*>[^<]*<\/a>$/, "").replace(/<[^>]+>/g, "").trim();
     assert.equal(faq[i].name, question);
     assert.equal(faq[i].acceptedAnswer.text, answer);
   });
@@ -101,6 +101,16 @@ test("寫進首頁：卡片、計畫數、有薪數都換掉，再跑一次不�
   const fewer = fillHomePrograms(first.html, programs.slice(0, 1), opts);
   assert.equal((fewer.html.match(/<a class="card"/g) || []).length, 1);
   assert.throws(() => fillHomePrograms("<p>沒有標記</p>", programs, opts), /programs:start/);
+});
+
+test("首頁先寫好的產業選項跟 data.js 的 CATEGORIES 一致", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const dataJs = await readFile(new URL("../data.js", import.meta.url), "utf8");
+  const categories = JSON.parse(`[${/window\.CATEGORIES = \[([\s\S]*?)\];/.exec(dataJs)[1].replace(/,\s*$/, "")}]`);
+  const select = /<select id="catSelect">([\s\S]*?)<\/select>/.exec(html)[1];
+  const options = [...select.matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)];
+  assert.deepEqual(options.map((m) => m[1]), categories);
+  options.forEach(([, value, label]) => assert.equal(label, value === "全部" ? "全部產業" : value));
 });
 
 test("首頁有計畫卡片區的標記", async () => {

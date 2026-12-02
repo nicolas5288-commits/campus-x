@@ -13,9 +13,13 @@
   // 圓潤飽滿的愛心（實心＝已收藏、空心＝未收藏）
   const HEART_FILL = '<svg class="fav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
   const HEART_LINE = '<svg class="fav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  // ⋯ 更多：用圖示，不用文字字元（讀螢幕軟體念 aria-label「更多」）
+  const MORE_ICON = '<svg class="more-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
   let activeCat = "全部";
 
   // ---------- 分類下拉選單 ----------
+  // index.html 裡已經先寫好一份選項（給不跑 JS 的爬蟲看），這裡清掉重建，免得重複
+  catSelect.textContent = "";
   window.CATEGORIES.forEach((cat) => {
     const o = document.createElement("option");
     o.value = cat;
@@ -72,12 +76,15 @@
       ? `<button type="button" data-editp="${p.id}">✏️ 編輯計畫</button>
          <button type="button" data-togglerec="${p.id}">${p.recruiting === false ? "🟢 標為招募中" : "🔴 標為已截止"}</button>`
       : "";
+    // 選單項目先放在 <template> 裡，按 ⋯ 才放進選單：
+    // 不然每張卡片都藏著一份「補充 / 回報資訊」，頁面文字會多出一堆看不到的重複字
     return `<div class="more-wrap">
-        <button class="more-btn" type="button" data-more="${p.id}" title="更多">⋯</button>
-        <div class="more-menu">
+        <button class="more-btn" type="button" data-more="${p.id}" title="更多" aria-label="更多">${MORE_ICON}</button>
+        <div class="more-menu"></div>
+        <template>
           ${adminItems}
           <button type="button" data-notep="${p.id}">📝 補充 / 回報資訊</button>
-        </div>
+        </template>
       </div>`;
   }
   // 綁定：⋯ 開合 + 三個動作（可在 grid 卡片或 modal 內共用）
@@ -87,13 +94,21 @@
         e.stopPropagation();
         const wrap = btn.closest(".more-wrap");
         const wasOpen = wrap.classList.contains("open");
-        document.querySelectorAll(".more-wrap.open").forEach((w) => w.classList.remove("open"));
-        if (!wasOpen) wrap.classList.add("open");
+        closeMenus();
+        if (wasOpen) return;
+        const menu = wrap.querySelector(".more-menu");
+        if (!menu.childElementCount) {
+          menu.append(wrap.querySelector("template").content.cloneNode(true));
+          bindMenuItems(menu);
+        }
+        wrap.classList.add("open");
       };
     });
-    root.querySelectorAll("[data-notep]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); openNote(b.dataset.notep); });
-    root.querySelectorAll("[data-editp]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); openEdit(b.dataset.editp); });
-    root.querySelectorAll("[data-togglerec]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); toggleRecruiting(b.dataset.togglerec); });
+  }
+  function bindMenuItems(menu) {
+    menu.querySelectorAll("[data-notep]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); openNote(b.dataset.notep); });
+    menu.querySelectorAll("[data-editp]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); openEdit(b.dataset.editp); });
+    menu.querySelectorAll("[data-togglerec]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); toggleRecruiting(b.dataset.togglerec); });
   }
   function closeMenus() { document.querySelectorAll(".more-wrap.open").forEach((w) => w.classList.remove("open")); }
   document.addEventListener("click", closeMenus);
