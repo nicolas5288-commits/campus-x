@@ -537,6 +537,12 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 
 /* ===== Responsive ===== */
 @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 40px; } }
+/* 平板寬度的導覽列：項目多了之後會擠到每個連結斷成兩行，這個區間先縮間距並禁止斷字（620px 以下走漢堡選單） */
+@media (min-width: 621px) and (max-width: 900px) {
+  .nav-links { gap: 2px; }
+  .nav-links a, .nav-dd-trigger { padding-left: 9px; padding-right: 9px; font-size: 14px; white-space: nowrap; }
+  .nav-links a.btn { padding-left: 12px; padding-right: 12px; }
+}
 @media (max-width: 620px) {
   .grid { grid-template-columns: 1fr; }
   .hero { padding: 52px 0 32px; } .hero h1 { font-size: 33px; }

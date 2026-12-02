@@ -1,0 +1,70 @@
+/* 部落格（/blog/）專用樣式。沿用 styles.css 的變數與 .page 容器，只補文章排版。 */
+
+.blog-page { padding-top: 28px; }
+
+.blog-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 14px; margin-bottom: 22px; }
+.blog-crumbs a:hover { color: var(--ink); text-decoration: underline; }
+
+.blog-preview-bar { background: var(--crayon-yellow-soft); border-bottom: 1px solid var(--crayon-yellow); color: var(--ink); font-size: 14px; text-align: center; padding: 8px 16px; }
+.blog-draft { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--unpaid-bg); color: var(--unpaid); font-size: 13px; font-weight: 700; letter-spacing: 0; }
+
+/* ---------- 文章頁 ---------- */
+.blog-post h1 { font-size: 32px; line-height: 1.35; letter-spacing: -.02em; font-weight: 800; }
+.blog-meta { margin-top: 12px; color: var(--ink-soft); font-size: 14px; }
+
+.blog-body { margin-top: 28px; font-size: 17px; line-height: 1.9; }
+.blog-body > * + * { margin-top: 18px; }
+.blog-body h2 { margin-top: 46px; font-size: 24px; line-height: 1.45; letter-spacing: -.01em; font-weight: 800; }
+.blog-body h3 { margin-top: 30px; font-size: 19px; line-height: 1.5; font-weight: 700; }
+.blog-body h2 + *, .blog-body h3 + * { margin-top: 12px; }
+.blog-body a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.blog-body a:hover { text-decoration-color: var(--ink); }
+.blog-body strong { font-weight: 700; background: linear-gradient(transparent 62%, var(--crayon-yellow) 62%); }
+.blog-body ul, .blog-body ol { padding-left: 1.4em; }
+.blog-body li + li { margin-top: 6px; }
+.blog-body code { background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; font-size: .92em; }
+
+/* 開頭的「重點整理」引言框 */
+.blog-body blockquote { background: var(--crayon-blue-soft); border-radius: var(--radius); padding: 18px 22px; font-size: 16px; line-height: 1.8; }
+.blog-body blockquote > * + * { margin-top: 8px; }
+.blog-body blockquote p:first-child { font-weight: 700; }
+
+.blog-table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.blog-table table { width: 100%; min-width: 460px; border-collapse: collapse; font-size: 15.5px; line-height: 1.6; }
+.blog-table th, .blog-table td { border: 1px solid var(--line-strong); padding: 10px 12px; text-align: left; vertical-align: top; }
+.blog-table th { background: var(--bg-soft); font-weight: 700; white-space: nowrap; }
+
+/* ---------- 文末 ---------- */
+.blog-cta { margin-top: 48px; background: var(--ink); color: #fff; border-radius: 18px; padding: 28px; text-align: center; }
+.blog-cta b { display: block; font-size: 20px; font-weight: 800; }
+.blog-cta p { margin-top: 8px; color: #cfcfcf; font-size: 15px; }
+.blog-cta .btn { margin-top: 18px; background: var(--crayon-yellow); color: #1a1a1a; border-color: var(--crayon-yellow); }
+.blog-cta-more { display: block; margin-top: 12px; color: #cfcfcf; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.blog-cta-more:hover { color: #fff; }
+.blog-tag { display: inline-block; margin-bottom: 8px; padding: 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; }
+
+.blog-related { margin-top: 44px; }
+.blog-related h2 { font-size: 20px; font-weight: 800; }
+.blog-related ul { list-style: none; margin-top: 12px; border-top: 1px solid var(--line); }
+.blog-related li { border-bottom: 1px solid var(--line); }
+.blog-related a { display: block; padding: 14px 2px; font-size: 16px; }
+.blog-related a:hover { text-decoration: underline; }
+
+/* ---------- 列表頁 ---------- */
+.blog-list { list-style: none; margin-top: 26px; display: grid; gap: 14px; }
+.blog-item { display: block; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; transition: .15s; }
+.blog-item:hover { border-color: var(--line-strong); box-shadow: var(--shadow); transform: translateY(-1px); }
+.blog-item h2 { font-size: 19px; line-height: 1.5; font-weight: 800; }
+.blog-item p { margin-top: 8px; color: var(--ink-soft); font-size: 15px; line-height: 1.7; }
+.blog-item time { display: block; margin-top: 10px; color: var(--ink-soft); font-size: 13px; }
+.blog-empty { margin-top: 26px; color: var(--ink-soft); }
+.blog-empty a { text-decoration: underline; }
+
+@media (max-width: 620px) {
+  .blog-post h1 { font-size: 26px; }
+  .blog-body { font-size: 16.5px; }
+  .blog-body h2 { font-size: 21px; margin-top: 38px; }
+  .blog-body h3 { font-size: 18px; }
+  .blog-cta { padding: 24px 20px; }
+  .blog-item { padding: 18px 18px; }
+}

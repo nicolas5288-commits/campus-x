@@ -2,3 +2,4 @@
 *.secret
 .DS_Store
 .claude/
+blog-preview/
