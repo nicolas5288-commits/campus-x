@@ -13,7 +13,7 @@ import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { programsFingerprint, stampHomeUpdated, taipeiToday } from "./home-stamp.mjs";
+import { fillHomePrograms, programsFingerprint, stampHomeUpdated, taipeiToday } from "./home-page.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://uniembassy.tw";
@@ -296,16 +296,21 @@ async function main() {
   const blogEntries = await readBlogEntries();
   await writeFile(join(ROOT, "sitemap.xml"), sitemapXML([...seen.keys()], blogEntries), "utf8");
 
-  // 首頁「計畫清單更新於」：上架中計畫的內容有變才換成今天，沒變就不動（見 home-stamp.mjs）
+  // 首頁「計畫清單更新於」：上架中計畫的內容有變才換成今天，沒變就不動（見 home-page.mjs）
   const homePath = join(ROOT, "index.html");
   const date = taipeiToday();
-  const stamped = stampHomeUpdated(await readFile(homePath, "utf8"), { hash: programsFingerprint(rows), date });
-  if (stamped.changed) await writeFile(homePath, stamped.html, "utf8");
+  const homeBefore = await readFile(homePath, "utf8");
+  const stamped = stampHomeUpdated(homeBefore, { hash: programsFingerprint(rows), date });
+  // 首頁的計畫卡片、計畫數、有薪數直接寫進 HTML，給不跑 JS 的爬蟲看（見 home-page.mjs）
+  const slugById = new Map([...seen].map(([slug, p]) => [p.id, slug]));
+  const filled = fillHomePrograms(stamped.html, rows, { today: date, slugOf: (p) => slugById.get(p.id) });
+  if (filled.html !== homeBefore) await writeFile(homePath, filled.html, "utf8");
 
   console.log(`✓ 產生 ${seen.size} 個計畫獨立頁`);
   if (removed.length) console.log(`✓ 清掉 ${removed.length} 個已下架殘頁：${removed.join(", ")}`);
   if (skipped.length) console.log(`⚠️ 跳過 ${skipped.length} 筆：${skipped.join("、")}`);
   console.log(stamped.changed ? `✓ 計畫內容有變動，首頁更新日期改成 ${date}` : "✓ 計畫內容沒變，首頁更新日期不動");
+  console.log(filled.changed ? `✓ 首頁的計畫卡片已更新（${rows.length} 個）` : "✓ 首頁的計畫卡片沒變");
   console.log(`✓ sitemap.xml 共 ${STATIC_PAGES.length + blogEntries.length + seen.size} 個網址（其中文章 ${blogEntries.length} 個）`);
 }
 
