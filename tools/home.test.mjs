@@ -1,8 +1,8 @@
-// 首頁更新日期的測試：node --test tools/home.test.mjs
+// 首頁靜態內容的測試（更新日期、寫進 HTML 的計畫卡片）：node --test tools/home.test.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { programsFingerprint, stampHomeUpdated, taipeiToday } from "./home-stamp.mjs";
+import { fillHomePrograms, programsFingerprint, staticProgramCards, stampHomeUpdated, taipeiToday } from "./home-page.mjs";
 
 const page = (date, hash) => [
   `<script type="application/ld+json">{ "dateModified": "${date}" }</script>`,
@@ -60,4 +60,50 @@ test("首頁的標記、常見問題和結構化資料對得上", async () => {
     assert.equal(faq[i].name, question);
     assert.equal(faq[i].acceptedAnswer.text, answer);
   });
+});
+
+const shell = [
+  '<b id="statCount">–</b><b id="statPaid">–</b>',
+  '<div class="sub" id="resultCount">載入中…</div>',
+  '<div class="grid" id="grid"><!-- programs:start --><!-- programs:end --></div>',
+].join("\n");
+const programs = [
+  { id: "a", title: "已截止的", brand: "甲", summary: "s", paid: true, category: "科技", location: "台北", deadline: "2026-11-30" },
+  { id: "b", title: "開放中 <b>&", brand: "乙\"牌", summary: "$& 不會被當成替換符號", paid: false, deadline: "2026-12-31" },
+  { id: "c", title: "長期", brand: "丙", summary: "s", paid: true, deadline: null },
+  { id: "d", title: "手動關掉", brand: "丁", summary: "s", paid: false, recruiting: false, deadline: null },
+];
+const opts = { today: "2026-12-03", slugOf: (p) => (p.id === "c" ? null : `slug-${p.id}`) };
+
+test("計畫卡片：開放中排前面、內容有跳脫、連到計畫頁", () => {
+  const html = staticProgramCards(programs, opts);
+  const order = [...html.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["開放中 &lt;b&gt;&amp;", "長期", "已截止的", "手動關掉"]);
+  assert.ok(html.includes('<a class="card" href="/p/slug-b/">'));
+  assert.ok(html.includes('<a class="card" href="/?p=c">'), "沒有計畫頁的改連 /?p=");
+  assert.ok(html.includes("乙&quot;牌"));
+  assert.ok(html.includes("2026-12-31 截止"));
+  assert.ok(html.includes("長期招募"));
+  assert.ok(html.includes('<span class="deadline">已截止</span>'));
+  assert.ok(html.includes('<span class="deadline closed">招募時間見官方</span>'));
+  assert.ok(!/剩 \d+ 天/.test(html), "不放每天會變的倒數");
+});
+
+test("寫進首頁：卡片、計畫數、有薪數都換掉，再跑一次不會變", () => {
+  const first = fillHomePrograms(shell, programs, opts);
+  assert.equal(first.changed, true);
+  assert.ok(first.html.includes('<b id="statCount">4</b><b id="statPaid">2</b>'));
+  assert.ok(first.html.includes('<div class="sub" id="resultCount">共 4 個計畫</div>'));
+  assert.ok(first.html.includes("$&amp; 不會被當成替換符號"));
+  assert.equal((first.html.match(/<a class="card"/g) || []).length, 4);
+  const again = fillHomePrograms(first.html, programs, opts);
+  assert.equal(again.changed, false);
+  const fewer = fillHomePrograms(first.html, programs.slice(0, 1), opts);
+  assert.equal((fewer.html.match(/<a class="card"/g) || []).length, 1);
+  assert.throws(() => fillHomePrograms("<p>沒有標記</p>", programs, opts), /programs:start/);
+});
+
+test("首頁有計畫卡片區的標記", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotThrow(() => fillHomePrograms(html, programs, opts));
 });

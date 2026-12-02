@@ -134,8 +134,8 @@
       <a href="about.html" class="btn ghost">什麼是校園大使</a>
     </div>
     <div class="hero-stats">
-      <div class="stat"><b id="statCount">–</b><span>個計畫上架中</span></div>
-      <div class="stat"><b id="statPaid">–</b><span>個有薪機會</span></div>
+      <div class="stat"><b id="statCount">6</b><span>個計畫上架中</span></div>
+      <div class="stat"><b id="statPaid">3</b><span>個有薪機會</span></div>
       <div class="stat"><b>10+</b><span>個產業領域</span></div>
     </div>
   </section>
@@ -181,7 +181,7 @@
     <div class="section-head">
       <div>
         <h2>探索計畫</h2>
-        <div class="sub" id="resultCount">載入中…</div>
+        <div class="sub" id="resultCount">共 6 個計畫</div>
         <!-- 日期由 tools/build-program-pages.mjs 自動更新：上架中的計畫內容有變動才會改，不要手動改 -->
         <div class="home-updated">計畫清單更新於 <time id="programsUpdated" datetime="2026-12-03" data-list-hash="41ba5f9b2641">2026-12-03</time></div>
       </div>
@@ -201,7 +201,101 @@
       </div>
     </div>
 
-    <div class="grid" id="grid"></div>
+    <!-- 計畫卡片：tools/build-program-pages.mjs 會把上架中的計畫寫進 programs:start／end 之間（給不跑 JS 的爬蟲看），
+         app.js 載入後會用即時資料整個換掉。這兩個標記不要刪，中間的內容也不用手動改。 -->
+    <div class="grid" id="grid"><!-- programs:start -->
+      <a class="card" href="/p/itri-2026/">
+        <div class="card-top"><div class="card-emoji">🔬</div></div>
+        <div>
+          <h3>工研院 第四屆校園大使</h3>
+          <div class="brand">工業技術研究院 ITRI</div>
+        </div>
+        <div class="desc">把科技研發轉譯成大眾易懂內容，經營社群、串聯校園與工研院資源。</div>
+        <div class="tags"><span class="tag paid">有薪</span><span class="tag">3C 科技</span><span class="tag">遠距</span></div>
+        <div class="card-foot">
+          <span class="deadline">長期招募</span>
+          <span class="btn ghost sm">看詳情</span>
+        </div>
+      </a>
+      <a class="card" href="/p/48d0439c-9a5f-412e-8ce8-02b362752203/">
+        <div class="card-top"><div class="card-emoji">📌</div></div>
+        <div>
+          <h3>第二屆建準電機校園大使</h3>
+          <div class="brand">建準電機</div>
+        </div>
+        <div class="desc">報名到9/6、2萬一年、限大二以上</div>
+        <div class="tags"><span class="tag unpaid">無薪</span><span class="tag">其他</span></div>
+        <div class="card-foot">
+          <span class="deadline">長期招募</span>
+          <span class="btn ghost sm">看詳情</span>
+        </div>
+      </a>
+      <a class="card" href="/p/fbf63b03-ab64-4d1e-9bd2-cce4afede60f/">
+        <div class="card-top"><div class="card-emoji">📌</div></div>
+        <div>
+          <h3>【沉浸式翻譯校園翻譯星】 -  校園大使招募計劃</h3>
+          <div class="brand">immersivetranslate 沉浸式翻譯</div>
+        </div>
+        <div class="desc">🎯 【大使任務】
+- 在 Threads / Dcard / Instagram 等社區發布體驗心得與 AI 翻譯實測技巧。
+- 參與不同專案實作機會（社群，KOL，線上線下活動等）
+
+📝 【申請條件】
+- 全台大專院校及香港高校在校生（有社群經驗 優先錄取）
+- 不限科系、背景、年級，對 AI 應用或語言學習有熱忱者
+- 有責任感，願意每周投入 3–4 小時參與任務（100% 遠端彈性辦公）
+
+📅 【招募流程與時間】
+1. 報名截止：即日起-8/24 
+2. 篩選方式：履歷寄件 ➔ 線上面試 ➔ 錄取通知 
+3. 報名信箱：support@immersivetranslate.com 信件主旨：［校園大使申請］學校+科系+年級
+👉 名額有限，額滿即提前截止！快 Tag 你身邊最懂 AI 的朋友一起來申請！</div>
+        <div class="tags"><span class="tag unpaid">無薪</span><span class="tag">其他</span></div>
+        <div class="card-foot">
+          <span class="deadline">長期招募</span>
+          <span class="btn ghost sm">看詳情</span>
+        </div>
+      </a>
+      <a class="card" href="/p/e899f1fd-f24d-465e-94b6-34377692b5a5/">
+        <div class="card-top"><div class="card-emoji">✈️</div></div>
+        <div>
+          <h3>Setoworks Taiwan K-Product Lab｜校園大使招募</h3>
+          <div class="brand">Setoworks Taiwan</div>
+        </div>
+        <div class="desc">搶先體驗韓國新產品，參與行銷企劃、內容創作與市場調查，累積品牌實戰經驗！</div>
+        <div class="tags"><span class="tag unpaid">無薪</span><span class="tag">媒體／職涯</span><span class="tag">北部</span></div>
+        <div class="card-foot">
+          <span class="deadline">長期招募</span>
+          <span class="btn ghost sm">看詳情</span>
+        </div>
+      </a>
+      <a class="card" href="/p/89a4dcb6-909f-4e54-9454-da1f0cc63c97/">
+        <div class="card-top"><div class="card-emoji">🎬</div></div>
+        <div>
+          <h3>【2027 朵法亞校園好眠大使】</h3>
+          <div class="brand">朵法亞 Darphia</div>
+        </div>
+        <div class="desc">校園寢具推廣，免費體驗朵法亞寢具，還有機會獲得「校園好眠創作獎金」！</div>
+        <div class="tags"><span class="tag paid">有薪</span><span class="tag">消費品</span><span class="tag">全台</span></div>
+        <div class="card-foot">
+          <span class="deadline">已截止</span>
+          <span class="btn ghost sm">看詳情</span>
+        </div>
+      </a>
+      <a class="card" href="/p/d10cd19c-bb9b-416f-aa74-89d6a2586acb/">
+        <div class="card-top"><div class="card-emoji">🏦</div></div>
+        <div>
+          <h3>第一屆Evol享樂卡校園大使招募</h3>
+          <div class="brand">Evol享樂卡校園大使/享樂卡智慧科技有限公司</div>
+        </div>
+        <div class="desc">平台新功能搶先體驗＋每個月獎金放送</div>
+        <div class="tags"><span class="tag paid">有薪</span><span class="tag">3C 科技</span><span class="tag">全台</span></div>
+        <div class="card-foot">
+          <span class="deadline">已截止</span>
+          <span class="btn ghost sm">看詳情</span>
+        </div>
+      </a>
+    <!-- programs:end --></div>
     <div class="empty" id="empty" style="display:none;">找不到符合條件的計畫，換個篩選條件試試 🔍</div>
   </section>
 
