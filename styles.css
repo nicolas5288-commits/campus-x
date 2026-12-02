@@ -167,6 +167,7 @@ header.nav {
 .card-top-actions { display: flex; align-items: center; gap: 2px; }
 .more-wrap { position: relative; }
 .more-btn { background: none; border: none; cursor: pointer; font-size: 20px; line-height: 1; color: var(--ink-soft); padding: 4px 6px; border-radius: 8px; transition: .15s; }
+.more-ico { width: 20px; height: 20px; display: block; }
 .more-btn:hover { background: var(--accent-soft); color: var(--ink); }
 .more-menu {
   position: absolute; top: calc(100% + 4px); right: 0; min-width: 168px; z-index: 40;
@@ -675,7 +676,6 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 .myth .a { font-size: 14px; color: var(--ink-soft); margin-top: 12px; line-height: 1.66; }
 .myth .a b { color: var(--ink); }
 .myth .a a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.home-faq .myth .a > a:last-child { margin-left: 4px; }
 
 /* ---- 怎麼開始（3 步驟）---- */
 .about-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; position: relative; }
@@ -743,13 +743,32 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 .ha-card b { display: block; font-size: 15px; font-weight: 800; }
 .ha-card p { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
 
+/* ---- 首頁：UniEmbassy 能幫你什麼（給學生／給品牌）---- */
+.home-for-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; max-width: 940px; margin: 0 auto; }
+.home-for-col { background: #fff; border: 2px solid var(--ink); box-shadow: 4px 5px 0 rgba(26,26,26,.9); padding: 26px 26px 24px; }
+.home-for-col .eyebrow {
+  display: inline-block; font-size: 12.5px; font-weight: 700; padding: 5px 14px; border-radius: 999px;
+  color: #7a5a00; background: var(--crayon-yellow-soft); border: 1.5px solid var(--crayon-yellow);
+}
+.home-for-col:nth-child(2) .eyebrow { color: #1f5f75; background: var(--crayon-blue-soft); border-color: var(--crayon-blue); }
+.home-for-col h3 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 12px 0 16px; }
+.home-for-col ul { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 14px; }
+.home-for-col li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--ink-soft); }
+.home-for-col li::before {
+  content: ""; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--crayon-yellow); border: 1.5px solid var(--ink);
+}
+.home-for-col:nth-child(2) li::before { background: var(--crayon-blue); }
+.home-for-col li b { display: block; font-size: 15px; color: var(--ink); }
+.home-for-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* ---- about 響應式 ---- */
 @media (max-width: 900px) {
   .about-hero-grid { grid-template-columns: 1fr; gap: 24px; }
   .about-hero-art { max-width: 420px; margin: 0 auto; order: -1; }
   .about-cards { grid-template-columns: repeat(2, 1fr); }
   .about-perks { grid-template-columns: repeat(3, 1fr); gap: 20px 12px; }
-  .about-myths, .about-steps, .about-voices, .home-about-cards { grid-template-columns: 1fr; }
+  .about-myths, .about-steps, .about-voices, .home-about-cards, .home-for-cols { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
   .about-hero h1 { font-size: 34px; }
