@@ -483,8 +483,10 @@
           // 清單裡標 submitted 的是投稿產出來的頁面：下架後重新上架、沿用自己原本的代稱不算撞名
           // （投稿之間的撞名由資料庫擋）。站方文章用掉的代稱，就算是它原本的也要換。
           const reusingOwn = !!(story && story.slug === slug);
-          const taken = await fetch("/blog/posts.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []);
-          if (Array.isArray(taken) && taken.some(p => p.slug === slug && !(p.submitted && reusingOwn))) {
+          // 清單讀不到就先不上架：沒確認過就放行，撞名的那篇會拿到積分卻永遠沒有頁面
+          const taken = await fetch("/blog/posts.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+          if (!Array.isArray(taken)) throw new Error("現在讀不到文章清單，沒辦法確認網址代稱有沒有重複，請稍後再試");
+          if (taken.some(p => p.slug === slug && !(p.submitted && reusingOwn))) {
             throw new Error("這個網址代稱已經有文章在用，換一個");
           }
           await DB.approveStory(id, slug);
