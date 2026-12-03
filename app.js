@@ -140,8 +140,8 @@
         <div class="desc">${p.summary}</div>
         <div class="tags">
           ${paidTag}
-          <span class="tag">${p.category}</span>
-          <span class="tag">${p.location}</span>
+          ${p.category ? `<span class="tag">${p.category}</span>` : ""}
+          ${p.location ? `<span class="tag">${p.location}</span>` : ""}
         </div>
         <div class="card-foot">
           ${statusSpan}

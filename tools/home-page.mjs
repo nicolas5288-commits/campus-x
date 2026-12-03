@@ -110,6 +110,44 @@ export function staticProgramCards(programs, { today, slugOf }) {
   }).join("\n");
 }
 
+// ---------- 最新大使心得 ----------
+
+const STORIES = /(<!-- stories:start -->)[\s\S]*?(<!-- stories:end -->)/;
+
+/**
+ * 把最新的大使心得（最多 3 篇）寫進首頁，由 build-blog.mjs 呼叫。
+ * 首頁是流量最大的地方，心得放這裡作者才會被看到。一篇都沒有時整個區塊不出現。
+ * stories：[{ href, title, description, author, school, avatarUrl, avatarEmoji }]，新的在前。
+ */
+export function fillHomeStories(html, stories) {
+  if (!STORIES.test(html)) throw new Error("首頁找不到 stories:start／end 標記，最新大使心得沒辦法寫進首頁");
+  const cards = stories.slice(0, 3).map((s) => `        <a class="home-story" href="${esc(s.href)}">
+          <h3>${esc(s.title)}</h3>
+          <p>${esc(s.description)}</p>
+          <div class="home-story-by">
+            <span class="home-story-av">${s.avatarUrl ? `<img src="${esc(s.avatarUrl)}" alt="" loading="lazy" />` : esc(s.avatarEmoji || "👤")}</span>
+            <b>${esc(s.author)}</b>
+            ${s.school ? `<span>${esc(s.school)}</span>` : ""}
+          </div>
+        </a>`).join("\n");
+  const section = cards ? `
+  <section class="about-sec tint home-stories" id="stories">
+    <div class="wrap">
+      <div class="about-sec-head">
+        <h2>最新<span class="u">大使心得<svg viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M2 6 Q30 2 60 6 T118 5" stroke="#fac0d2" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span></h2>
+        <p>當過校園大使的學長姐，把實際做了什麼、學到什麼寫下來。</p>
+      </div>
+      <div class="home-stories-grid">
+${cards}
+      </div>
+      <div class="home-stories-more"><a href="/blog/stories/" class="btn ghost">看全部大使心得 →</a></div>
+    </div>
+  </section>
+  ` : "";
+  const next = html.replace(STORIES, (_, start, end) => `${start}${section}${end}`);
+  return { html: next, changed: next !== html };
+}
+
 const GRID = /(<div class="grid" id="grid"><!-- programs:start -->)[\s\S]*?(<!-- programs:end --><\/div>)/;
 const STAT_COUNT = /(<b id="statCount">)[^<]*(<\/b>)/;
 const STAT_PAID = /(<b id="statPaid">)[^<]*(<\/b>)/;
