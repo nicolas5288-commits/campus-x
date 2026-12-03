@@ -109,3 +109,8 @@
   .blog-author { padding: 20px 18px; }
   .blog-author-links { width: 100%; }
 }
+
+/* 投稿邀請裡的第二個連結；沒有計畫頁可連時，「這篇心得寫的計畫」只顯示名稱（v57） */
+.blog-invite-more { display: inline-block; margin: 16px 0 0 16px; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+div.blog-program:hover { border-color: var(--line-strong); box-shadow: none; }
+div.blog-program b::after { content: none; }

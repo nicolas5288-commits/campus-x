@@ -318,10 +318,11 @@
         </div>
         <div class="rev-tabs" id="revViewTabs">
           <button class="rev-tab active" data-rv="interview">面試經驗</button>
-          <button class="rev-tab" data-rv="experience">參與心得</button>
+          <button class="rev-tab" data-rv="experience">短評</button>
           ${(window.DCARD_LINKS && window.DCARD_LINKS[p.id] && window.DCARD_LINKS[p.id].length) ? '<button class="rev-tab" data-rv="dcard">💬 Dcard 討論</button>' : ""}
         </div>
         <div id="revList"><div class="rev-empty">載入中…</div></div>
+        <a class="rev-story-link" href="/story.html?program=${encodeURIComponent(p.id)}">想寫完整一點？寫一篇大使心得文章，上架 +50 積分 →</a>
       </div>`;
 
     document.getElementById("modalMask").classList.add("open");
@@ -374,7 +375,7 @@
     }
     const list = reviews.filter((r) => r.type === reviewViewType);
     if (!list.length) {
-      box.innerHTML = `<div class="rev-empty">還沒有${reviewViewType === "interview" ? "面試經驗" : "參與心得"}，當第一個分享的人吧 👋</div>`;
+      box.innerHTML = `<div class="rev-empty">還沒有${reviewViewType === "interview" ? "面試經驗" : "短評"}，當第一個分享的人吧 👋</div>`;
       return;
     }
     box.innerHTML = list.map((r) => reviewItemHTML(r, p)).join("");

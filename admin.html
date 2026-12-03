@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>審核後台 · UniEmbassy</title>
-  <link rel="stylesheet" href="styles.css?v=56" />
+  <link rel="stylesheet" href="styles.css?v=57" />
 </head>
 <body>
   <header class="nav">
@@ -44,7 +44,8 @@
       <div class="admin-tabs">
         <button class="admin-tab active" data-tab="stats">數據總覽</button>
         <button class="admin-tab" data-tab="programs">廠商投稿 <span class="badge" id="badgeP" style="display:none;">0</span></button>
-        <button class="admin-tab" data-tab="reviews">學生心得 <span class="badge" id="badgeR" style="display:none;">0</span></button>
+        <button class="admin-tab" data-tab="stories">心得文章 <span class="badge" id="badgeS" style="display:none;">0</span></button>
+        <button class="admin-tab" data-tab="reviews">短評／面試 <span class="badge" id="badgeR" style="display:none;">0</span></button>
         <button class="admin-tab" data-tab="profiles">大使名片 <span class="badge" id="badgeN" style="display:none;">0</span></button>
         <button class="admin-tab" data-tab="events">活動 <span class="badge" id="badgeE" style="display:none;">0</span></button>
         <button class="admin-tab" data-tab="notes">計畫回報 <span class="badge" id="badgeNote" style="display:none;">0</span></button>
@@ -148,10 +149,10 @@
   <div class="toast" id="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="config.js?v=56"></script>
-  <script src="data.js?v=56"></script>
-  <script src="db.js?v=56"></script>
-  <script src="carousel.js?v=56"></script>
+  <script src="config.js?v=57"></script>
+  <script src="data.js?v=57"></script>
+  <script src="db.js?v=57"></script>
+  <script src="carousel.js?v=57"></script>
   <script>
   (function () {
     const DB = window.DB;
@@ -233,7 +234,7 @@
 
     // ---- 心得佇列 ----
     function reviewCard(r) {
-      const typeLabel = r.type === "interview" ? "面試經驗" : "參與心得";
+      const typeLabel = r.type === "interview" ? "面試經驗" : "短評";
       const prog = r.programs ? `${esc(r.programs.title)}` : r.program_id;
       const rows = r.type === "interview"
         ? [["面試流程", r.process], ["被問了什麼", r.questions], ["準備建議", r.tips], ["結果", r.result]]
@@ -270,8 +271,10 @@
           updateBadge("badgeR", list.length);
           queue.innerHTML = list.length
             ? list.map(reviewCard).join("")
-            : '<div class="admin-empty">目前沒有待審的心得 🎉</div>';
+            : '<div class="admin-empty">目前沒有待審的短評或面試經驗 🎉</div>';
           bindReviewActions();
+        } else if (tab === "stories") {
+          await renderStoriesTab();
         } else if (tab === "profiles") {
           await renderProfilesTab();
         } else if (tab === "wishes") {
@@ -309,6 +312,7 @@
     async function refreshBadges() {
       try { updateBadge("badgeP", (await DB.getPendingPrograms()).length); } catch {}
       try { updateBadge("badgeR", (await DB.getPendingReviews()).length); } catch {}
+      try { updateBadge("badgeS", (await DB.getPendingStories()).length); } catch {}
       try {
         const [pp, rr] = await Promise.all([DB.getPendingProfiles(), DB.getPendingReports().catch(() => [])]);
         updateBadge("badgeN", pp.length + rr.length);
@@ -421,6 +425,134 @@
           </table>
         </div>`;
       refreshBadges();
+    }
+
+    // ---- 心得文章（學生投稿的大使心得，v57）----
+    // 通過上架只是把資料庫狀態改成 live；文章頁是 GitHub Action 產的（每 6 小時，或手動 Run workflow）。
+    let storyView = "pending";     // pending（待審核）/ live（已上架）
+    const STORY_QS = window.STORY_QUESTIONS || [];
+    const storyCache = new Map();
+    const WORKFLOW_URL = "https://github.com/nicolas5288-commits/campus-x/actions/workflows/build-program-pages.yml";
+    function storyChars(s) {
+      return STORY_QS.reduce((n, q) => n + Array.from(String((s.answers || {})[q.key] || "").trim()).length, 0);
+    }
+    function storyBodyHTML(s) {
+      return STORY_QS.map((q, i) => {
+        const img = s.images && s.images[q.key];
+        return `<div class="q-section"><b>${i + 1}. ${esc(q.heading)}</b>
+          <div class="story-rev-text">${esc((s.answers && s.answers[q.key]) || "")}</div>
+          ${img && img.path ? `<img class="story-rev-img" alt="" data-story-img="${attr(img.path)}" />${img.caption ? `<div class="story-rev-cap">照片說明：${esc(img.caption)}</div>` : ""}` : ""}
+        </div>`;
+      }).join("");
+    }
+    function storyCard(s) {
+      // 預設代稱：story-＋編號前 8 碼。下架後重送的沿用原本的代稱，舊連結才不會失效。
+      const defaultSlug = s.slug || ("story-" + String(s.id).replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase());
+      return `<div class="queue-card" data-id="${attr(s.id)}">
+        <h3>${esc(s.title)}</h3>
+        <div class="q-brand">作者：${esc(s.author_name)}　·　計畫：${esc(s.program_name)}${s.program_id ? "" : "（站上沒有這個計畫，不會連到計畫頁）"}　·　共 ${storyChars(s)} 個字</div>
+        ${storyBodyHTML(s)}
+        <label class="story-slug">文章網址 uniembassy.tw/blog/<input type="text" data-sslug="${attr(s.id)}" value="${attr(defaultSlug)}" maxlength="60" spellcheck="false" autocapitalize="off" />/</label>
+        <div style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">只能用小寫英文、數字和連字號。想好記可以改（例：itri-ambassador-story）；上架後就不要再改，舊連結會失效。</div>
+        <div class="q-actions">
+          <button class="btn approve" data-sapprove="${attr(s.id)}">✓ 通過上架</button>
+          <button class="btn reject" data-sreject="${attr(s.id)}">✕ 退回</button>
+          <button class="btn danger" data-sdel="${attr(s.id)}">🗑️ 永久刪除</button>
+        </div>
+      </div>`;
+    }
+    function liveStoryCard(s) {
+      return `<div class="queue-card" data-id="${attr(s.id)}">
+        <h3>${esc(s.title)}</h3>
+        <div class="q-brand">作者：${esc(s.author_name)}　·　計畫：${esc(s.program_name)}　·　上架於 ${esc(String(s.published_at || "").slice(0, 10))}</div>
+        <div class="q-section"><b>文章網址</b><div><a href="/blog/${attr(s.slug)}/" target="_blank" rel="noopener">uniembassy.tw/blog/${esc(s.slug)}/</a> <span data-spage="${attr(s.slug)}" style="margin-left:6px;color:var(--ink-soft);font-size:13px;"></span></div></div>
+        <div class="q-actions">
+          <button class="btn reject" data-sunpub="${attr(s.id)}">⬇️ 下架</button>
+          <button class="btn danger" data-sdel="${attr(s.id)}">🗑️ 永久刪除</button>
+        </div>
+      </div>`;
+    }
+    function bindStoryActions(sub) {
+      sub.querySelectorAll("[data-sapprove]").forEach(b => b.onclick = async () => {
+        const id = b.dataset.sapprove;
+        const story = storyCache.get(id);
+        const slug = sub.querySelector(`[data-sslug="${CSS.escape(id)}"]`).value.trim().toLowerCase();
+        b.disabled = true;
+        try {
+          // 跟站方寫的文章撞名的話，這篇會產不出頁面，先擋下來。
+          // 清單裡標 submitted 的是投稿產出來的頁面：下架後重新上架、沿用自己原本的代稱不算撞名
+          // （投稿之間的撞名由資料庫擋）。站方文章用掉的代稱，就算是它原本的也要換。
+          const reusingOwn = !!(story && story.slug === slug);
+          // 清單讀不到就先不上架：沒確認過就放行，撞名的那篇會拿到積分卻永遠沒有頁面
+          const taken = await fetch("/blog/posts.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+          if (!Array.isArray(taken)) throw new Error("現在讀不到文章清單，沒辦法確認網址代稱有沒有重複，請稍後再試");
+          if (taken.some(p => p.slug === slug && !(p.submitted && reusingOwn))) {
+            throw new Error("這個網址代稱已經有文章在用，換一個");
+          }
+          await DB.approveStory(id, slug);
+          toast("已通過 ✓ 文章頁最慢 6 小時內自動上線");
+        } catch (e) { toast(e.message || "上架失敗"); b.disabled = false; return; }
+        renderStoriesTab();
+      });
+      sub.querySelectorAll("[data-sreject]").forEach(b => b.onclick = async () => {
+        const reason = prompt("退回原因（作者會在會員頁看到，寫清楚要改哪裡）：") ?? null;
+        if (reason === null) return;
+        b.disabled = true;
+        try { await DB.rejectStory(b.dataset.sreject, reason); toast("已退回"); }
+        catch (e) { toast("退回失敗：" + e.message); b.disabled = false; return; }
+        renderStoriesTab();
+      });
+      sub.querySelectorAll("[data-sunpub]").forEach(b => b.onclick = async () => {
+        const reason = prompt("下架原因（作者會在會員頁看到，可以修改後重新送審）：\n\n文章頁會在下次自動產頁時移除，最慢 6 小時。") ?? null;
+        if (reason === null) return;
+        b.disabled = true;
+        try { await DB.rejectStory(b.dataset.sunpub, reason); toast("已下架，文章頁最慢 6 小時內移除"); }
+        catch (e) { toast("下架失敗：" + e.message); b.disabled = false; return; }
+        renderStoriesTab();
+      });
+      sub.querySelectorAll("[data-sdel]").forEach(b => b.onclick = async () => {
+        if (!confirm("永久刪除這篇心得文章？\n\n此動作無法復原，文字和照片都會從資料庫徹底移除。\n若只是不想上架，請改用「退回」或「下架」。")) return;
+        b.disabled = true;
+        try { await DB.deleteStory(b.dataset.sdel); toast("已永久刪除 🗑️"); }
+        catch (e) { toast("刪除失敗：" + e.message); b.disabled = false; return; }
+        renderStoriesTab();
+      });
+    }
+    async function renderStoriesTab() {
+      const queue = document.getElementById("queue");
+      let pendingN = 0;
+      try { pendingN = (await DB.getPendingStories()).length; } catch {}
+      updateBadge("badgeS", pendingN);
+      const subBadge = (n) => n > 0 ? `<span class="badge">${n}</span>` : "";
+      queue.innerHTML = `
+        <div class="sub-tabs">
+          <button class="sub-tab ${storyView === "pending" ? "active" : ""}" data-sv="pending">待審核 ${subBadge(pendingN)}</button>
+          <button class="sub-tab ${storyView === "live" ? "active" : ""}" data-sv="live">已上架</button>
+        </div>
+        <div id="storySub"><div class="admin-empty">載入中…</div></div>`;
+      queue.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { storyView = b.dataset.sv; renderStoriesTab(); });
+      const sub = document.getElementById("storySub");
+      try {
+        const list = storyView === "pending" ? await DB.getPendingStories() : await DB.getLiveStoriesAdmin();
+        storyCache.clear();
+        list.forEach(s => storyCache.set(String(s.id), s));
+        if (storyView === "pending") {
+          sub.innerHTML = list.length ? list.map(storyCard).join("") : '<div class="admin-empty">目前沒有待審的心得文章 🎉</div>';
+        } else {
+          sub.innerHTML = `<p class="exp-intro">通過後文章頁由系統自動產生，最慢 6 小時出現。想馬上上線：到 <a href="${WORKFLOW_URL}" target="_blank" rel="noopener">GitHub Actions「產生計畫獨立頁」</a>按 Run workflow，約 1 分鐘。</p>` +
+            (list.length ? list.map(liveStoryCard).join("") : '<div class="admin-empty">還沒有上架的心得文章</div>');
+        }
+        // 照片用 DOM 設 src（路徑不拼進 HTML 字串）
+        sub.querySelectorAll("[data-story-img]").forEach(img => { img.src = DB.storyImageUrl(img.dataset.storyImg); });
+        bindStoryActions(sub);
+        // 已上架：順便看文章頁產出來了沒
+        sub.querySelectorAll("[data-spage]").forEach(async (el) => {
+          try {
+            const res = await fetch(`/blog/${encodeURIComponent(el.dataset.spage)}/`, { method: "HEAD", cache: "no-store" });
+            el.textContent = res.ok ? "✅ 頁面已上線" : "⏳ 頁面還沒產生";
+          } catch { el.textContent = ""; }
+        });
+      } catch (err) { sub.innerHTML = `<div class="admin-empty">載入失敗：${esc(err.message)}</div>`; }
     }
 
     // ---- 名片卡 ----
@@ -1278,6 +1410,6 @@
     boot();
   })();
   </script>
-  <script src="nav.js?v=56"></script>
+  <script src="nav.js?v=57"></script>
 </body>
 </html>

@@ -429,6 +429,18 @@ window.CATEGORIES = [
   "餐飲外送", "金融", "旅遊", "教育", "媒體／職涯"
 ];
 
+// 大使心得投稿的四個引導題：story.html 的表單、後台審核卡、文章頁的小標題都用這份。
+// 產頁工具 tools/blog-stories.mjs 有一份一樣的 key 和 heading（Node 讀不到這個檔），
+// 兩邊要一起改，tools/blog-stories.test.mjs 會擋。這段刻意寫成 JSON 格式，測試才讀得懂。
+window.STORY_QUESTIONS = [
+  { "key": "why", "heading": "為什麼想報名這個計畫？", "hint": "當時在找什麼機會？是什麼讓你決定報名？" },
+  { "key": "tasks", "heading": "實際做了哪些事？", "hint": "每個月的任務、大概花多少時間、印象最深的一次活動。" },
+  { "key": "gains", "heading": "最大的收穫是什麼？", "hint": "學到的能力、認識的人、拿到的資源，或對履歷的幫助。" },
+  { "key": "advice", "heading": "想提醒學弟妹什麼？", "hint": "適合什麼樣的人？報名或面試前要先知道的事。" }
+];
+// 投稿的字數規則（資料庫 save_my_story 也檢查同一套，改這裡要一起改 supabase/schema_v19_stories.sql）
+window.STORY_RULES = { titleMin: 8, titleMax: 40, authorMax: 20, programMin: 2, programMax: 60, answerMin: 40, answerMax: 1500, totalMin: 300, captionMax: 60 };
+
 // 各計畫的 Dcard 公開討論（外連整理，非原文；顯示在計畫詳情「學長姐怎麼說」的 Dcard 分頁）
 // key = program id；之後某品牌變成計畫，這裡對上 id 就會自動出現 Dcard 分頁。
 window.DCARD_LINKS = {

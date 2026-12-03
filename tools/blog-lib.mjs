@@ -180,6 +180,8 @@ export function blogManifest(posts) {
     title: post.title,
     ...(post.author ? { author: post.author } : {}),
     ...(post.program ? { program: post.program } : {}),
+    // 學生投稿產出來的頁面。後台審核時靠這個分辨「代稱被站方文章用掉」和「這是它自己之前的頁面」
+    ...(post.fromSubmission ? { submitted: true } : {}),
   }));
 }
 

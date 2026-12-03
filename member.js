@@ -117,7 +117,7 @@
     const nextTxt = nx ? `再 <b>${nx.min - score}</b> 分升上 ${nx.emoji} ${esc(nx.name)}` : "已達最高等級 🏆 外交大使";
     const chip = (label, n, unit) => n > 0 ? `<span>${label} <b>${n}</b>${unit}</span>` : "";
     const breaks = [
-      chip("心得", s.reviews, " 篇"), chip("情報", s.notes, " 則"),
+      chip("心得文章", s.stories, " 篇"), chip("短評", s.reviews, " 則"), chip("情報", s.notes, " 則"),
       chip("計畫", s.programs, " 筆"), chip("名片", s.profile, ""), chip("活動", s.events, " 場"),
     ].filter(Boolean).join("");
     card.innerHTML = `
@@ -128,7 +128,7 @@
       </div>
       <div class="sc-bar"><i style="width:${pct}%;"></i></div>
       <div class="sc-next">${nextTxt}</div>
-      ${breaks ? `<div class="sc-break">${breaks}</div>` : `<div class="sc-next" style="margin-top:14px;">還沒有積分——<a href="index.html">分享一篇心得</a>或<a href="network.html">建一張名片</a>就開始累積 👀</div>`}`;
+      ${breaks ? `<div class="sc-break">${breaks}</div>` : `<div class="sc-next" style="margin-top:14px;">還沒有積分——<a href="story.html">寫一篇大使心得</a>或<a href="network.html">建一張名片</a>就開始累積 👀</div>`}`;
     card.style.display = "block";
   }
 
@@ -168,6 +168,63 @@
     // 照片用 DOM 設 src（esc 不跳脫引號，不拼進屬性字串）
     const img = list.querySelector("[data-av]");
     if (img) img.src = p.avatar_url;
+  }
+
+  // ---------- 我的心得文章 ----------
+  async function renderMyStories() {
+    const list = document.getElementById("myStoriesList");
+    const empty = document.getElementById("myStoriesEmpty");
+    if (!list) return;
+    let mine = [];
+    try { mine = await DB.getMyStories(); } catch { mine = []; }
+    if (!mine.length) { list.innerHTML = ""; empty.style.display = "block"; return; }
+    empty.style.display = "none";
+    const STAT = {
+      pending: { t: "⏳ 審核中", cls: "" },
+      live: { t: "✅ 已通過", cls: "paid" },
+      rejected: { t: "❌ 已退回", cls: "unpaid" },
+    };
+    list.innerHTML = mine.map((st) => {
+      const s = STAT[st.status] || STAT.pending;
+      const id = encodeURIComponent(st.id);
+      const reason = (st.status === "rejected" && st.reject_reason)
+        ? `<div class="q-section" style="margin-top:8px;"><b>退回原因</b><div>${esc(st.reject_reason)}</div></div>` : "";
+      // 已通過的：文章頁是系統定時產生的，先留一格，下面查到頁面在了才換成連結
+      const actions = st.status === "live"
+        ? `<span data-story-page="${encodeURIComponent(st.slug || "")}" style="font-size:13.5px;color:var(--ink-soft);">文章頁產生中，最慢 6 小時內上線</span>`
+        : `<a class="btn sm" href="story.html?edit=${id}">✏️ 修改</a><button class="btn ghost sm" data-story-del="${id}">撤回</button>`;
+      return `<div class="queue-card" style="margin-bottom:12px;">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div style="flex:1;min-width:160px;">
+            <h3 style="margin:0;">${esc(st.title)}</h3>
+            <div class="q-brand">${esc(st.program_name || "")}</div>
+          </div>
+          <span class="tag ${s.cls}" style="font-size:13.5px;padding:5px 12px;">${s.t}</span>
+          ${actions}
+        </div>
+        ${reason}
+      </div>`;
+    }).join("");
+    list.querySelectorAll("[data-story-del]").forEach((b) => b.onclick = async () => {
+      if (!confirm("撤回這篇投稿？\n\n文字和照片都會刪掉，無法復原。")) return;
+      b.disabled = true;
+      try { await DB.deleteMyStory(decodeURIComponent(b.dataset.storyDel)); toast("已撤回"); }
+      catch (e) { toast(e.message || "撤回失敗"); b.disabled = false; return; }
+      renderMyStories();
+    });
+    list.querySelectorAll("[data-story-page]").forEach(async (el) => {
+      const slug = el.dataset.storyPage;
+      if (!slug) return;
+      try {
+        const res = await fetch(`/blog/${slug}/`, { method: "HEAD", cache: "no-store" });
+        if (!res.ok) return;
+        const a = document.createElement("a");
+        a.className = "btn sm";
+        a.href = `/blog/${slug}/`;
+        a.textContent = "看文章";
+        el.replaceWith(a);
+      } catch {}
+    });
   }
 
   // ---------- 我的提報 ----------
@@ -221,7 +278,7 @@
       // 本機模式沒有真登入，直接顯示收藏（localStorage）
       const loggedIn = DB.configured ? !!user : true;
       showLoggedIn(loggedIn);
-      if (loggedIn) { renderFavs(); loadAccount(); renderScore(); renderMyPrograms(); renderMyProfile(); }
+      if (loggedIn) { renderFavs(); loadAccount(); renderScore(); renderMyStories(); renderMyPrograms(); renderMyProfile(); }
     });
     await DB.initAuth();
   }
