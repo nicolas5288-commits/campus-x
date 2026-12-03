@@ -158,6 +158,12 @@ test("讀投稿：資料表還沒建當成沒有投稿，其他錯誤要丟出�
     async () => jsonResponse(404, { code: "PGRST205", message: "Could not find the table 'public.stories' in the schema cache" }));
   assert.deepEqual(missing, { rows: [], tableMissing: true });
 
+  // 別種 404（網址設錯、回的不是 Supabase 的錯誤格式）不能當成沒有投稿，不然已上架的心得頁會被當殘頁清掉
+  const cfg = { url: "https://x.supabase.co", key: "k" };
+  await assert.rejects(fetchLiveStories(cfg, async () => jsonResponse(404, { message: "Not Found" })), /Supabase 回 404/);
+  await assert.rejects(fetchLiveStories(cfg, async () => jsonResponse(404, { code: "PGRST116" })), /Supabase 回 404/);
+  await assert.rejects(fetchLiveStories(cfg, async () => ({ status: 404, ok: false, json: async () => { throw new Error("不是 JSON"); } })), /Supabase 回 404/);
+
   await assert.rejects(fetchLiveStories({ url: "https://x.supabase.co", key: "k" }, async () => jsonResponse(500, {})), /Supabase 回 500/);
   await assert.rejects(fetchLiveStories({ url: "https://x.supabase.co", key: "k" }, async () => jsonResponse(200, { oops: true })), /不是陣列/);
 });

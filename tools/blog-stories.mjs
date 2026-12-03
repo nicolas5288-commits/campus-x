@@ -41,15 +41,21 @@ export const storageBaseOf = (supabaseUrl) => `${supabaseUrl}/storage/v1/object/
 
 /**
  * 讀上架中的投稿，新的在前。
- * 資料表還不存在（schema_v19_stories.sql 還沒跑）時回 tableMissing，當成沒有投稿；
- * 其他錯誤（連不上、權限壞了）直接丟出去：寧可這次不更新文章頁，也不要把已上架的心得當成不見而刪頁。
+ * 資料表還不存在（schema_v19_stories.sql 還沒跑，Supabase 回 404 而且錯誤代碼是 PGRST205）時回 tableMissing，當成沒有投稿；
+ * 其他錯誤（連不上、權限壞了、別種 404）直接丟出去：寧可這次不更新文章頁，也不要把已上架的心得當成不見而刪頁。
  */
 export async function fetchLiveStories({ url, key }, fetchImpl = fetch) {
   const endpoint = `${url}/rest/v1/stories?status=eq.live` +
     "&select=id,user_id,slug,title,author_name,program_id,program_name,answers,images,published_at,created_at" +
     "&order=published_at.desc";
   const res = await fetchImpl(endpoint, { headers: authHeaders(key) });
-  if (res.status === 404) return { rows: [], tableMissing: true };
+  if (res.status === 404) {
+    // 404 不一定是「表還沒建」：網址設錯、服務異常也可能回 404。
+    // 只有 Supabase 明講「找不到這張表」（PGRST205／42P01）才當成沒有投稿，其他一律當錯誤。
+    const body = await res.json().catch(() => null);
+    if (body && (body.code === "PGRST205" || body.code === "42P01")) return { rows: [], tableMissing: true };
+    throw new Error("讀投稿心得失敗，Supabase 回 404（不是「資料表還沒建」，請檢查連線設定）");
+  }
   if (!res.ok) throw new Error(`讀投稿心得失敗，Supabase 回 ${res.status}`);
   const rows = await res.json();
   if (!Array.isArray(rows)) throw new Error("讀投稿心得失敗，Supabase 回傳格式不是陣列");
