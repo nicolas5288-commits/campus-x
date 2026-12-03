@@ -5,10 +5,18 @@
 //   title（必填，頁面大標）、meta_title（選填，搜尋結果標題）、description（必填）、
 //   date（必填 YYYY-MM-DD）、updated（選填）、status（draft / published，沒寫算 published）、
 //   keywords（逗號分隔，第一個是主關鍵字）
-// 零相依：只支援文章會用到的 Markdown（H2/H3、段落、粗體、連結、清單、引言、表格）。
+//   category（guide＝攻略，站方寫，預設；story＝大使心得，學生寫）
+// 大使心得另外有：
+//   author（必填，作者顯示名稱）
+//   author_profile（選填，作者的大使名片 id；有填的話文章底下會帶出名片上的學校、頭貼和 IG）
+//   program（選填，這篇寫的計畫代稱，也就是 /p/<代稱>/ 那一段；計畫頁會列出這篇心得）
+// 圖片放 blog-img/<文章代稱>/，內文獨立一行寫 ![說明](/blog-img/<文章代稱>/檔名.jpg)。
+//   放進來之前先壓縮（長邊 1600px、JPEG 品質 80），超過 500KB 會被格式檢查擋下：
+//   sips -Z 1600 -s format jpeg -s formatOptions 80 原圖 --out blog-img/<文章代稱>/1.jpg
+// 零相依：只支援文章會用到的 Markdown（H2/H3、段落、粗體、連結、清單、引言、表格、圖片）。
 
 import { readdir, readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +25,16 @@ export const BLOG_CONTENT_DIR = join(ROOT, "content", "blog");
 export const FAQ_HEADING = "常見問題";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** 文章分類。path 是分類頁的網址（/blog/<path>/），所以這兩個字不能拿來當文章檔名。 */
+export const CATEGORIES = {
+  guide: { label: "攻略", path: "guides" },
+  story: { label: "大使心得", path: "stories" },
+};
+const RESERVED_SLUGS = new Set(Object.values(CATEGORIES).map((c) => c.path));
+
+const IMAGE_PATTERN = /^\/blog-img\/[a-z0-9-]+\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/;
+const IMAGE_MAX_BYTES = 500 * 1024;
 
 export const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -94,6 +112,20 @@ export function parsePost(slug, source) {
   if (audience !== "students" && audience !== "brands") {
     throw new Error(`文章 ${slug} 的 audience 只能是 students 或 brands，現在是：${audience}`);
   }
+  const category = fields.get("category")?.trim() || "guide";
+  if (!Object.hasOwn(CATEGORIES, category)) {
+    throw new Error(`文章 ${slug} 的 category 只能是 ${Object.keys(CATEGORIES).join(" 或 ")}，現在是：${category}`);
+  }
+  const author = fields.get("author")?.trim() || "";
+  if (category === "story" && !author) throw new Error(`文章 ${slug} 是大使心得，要寫 author（作者顯示名稱）`);
+  const authorProfile = fields.get("author_profile")?.trim().toLowerCase() || "";
+  if (authorProfile && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(authorProfile)) {
+    throw new Error(`文章 ${slug} 的 author_profile 要填大使名片的 id（一串 36 個字的代碼），現在是：${authorProfile}`);
+  }
+  const program = fields.get("program")?.trim() || "";
+  if (program && !/^[a-z0-9][a-z0-9-]*$/.test(program)) {
+    throw new Error(`文章 ${slug} 的 program 要填計畫頁網址的代稱（/p/<代稱>/ 那一段），現在是：${program}`);
+  }
   const title = requireField(fields, "title", slug);
   const publishedAt = requireDate(requireField(fields, "date", slug), "date", slug);
   const updated = fields.get("updated")?.trim();
@@ -105,6 +137,10 @@ export function parsePost(slug, source) {
     description: requireField(fields, "description", slug),
     draft: status === "draft",
     audience,
+    category,
+    author,
+    authorProfile,
+    program,
     publishedAt,
     updatedAt: updated ? requireDate(updated, "updated", slug) : publishedAt,
     keywords: (fields.get("keywords") ?? "").split(",").map((k) => k.trim()).filter(Boolean),
@@ -120,6 +156,7 @@ export async function readAllPosts(dir = BLOG_CONTENT_DIR) {
   const posts = await Promise.all(files.map(async (file) => {
     const slug = file.slice(0, -".md".length);
     if (!SLUG_PATTERN.test(slug)) throw new Error(`檔名 ${file} 不能當網址：只能用小寫英數和連字號`);
+    if (RESERVED_SLUGS.has(slug)) throw new Error(`檔名 ${file} 跟分類頁的網址撞名（/blog/${slug}/），換一個檔名`);
     return parsePost(slug, await readFile(join(dir, file), "utf8"));
   }));
   return posts.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.slug.localeCompare(b.slug));
@@ -133,9 +170,17 @@ export async function readPublishedPosts(dir = BLOG_CONTENT_DIR) {
 /**
  * 已產出文章的清單（build-blog 成功後寫成 blog/posts.json）。
  * sitemap 只認這份清單，不直接讀 Markdown：這樣 sitemap 列的一定是真的有頁面的文章。
+ * 計畫頁也讀這份清單，找出寫這個計畫的大使心得（category＝story 而且有 program）。
  */
 export function blogManifest(posts) {
-  return posts.filter((post) => !post.draft).map((post) => ({ slug: post.slug, updatedAt: post.updatedAt }));
+  return posts.filter((post) => !post.draft).map((post) => ({
+    slug: post.slug,
+    updatedAt: post.updatedAt,
+    category: post.category,
+    title: post.title,
+    ...(post.author ? { author: post.author } : {}),
+    ...(post.program ? { program: post.program } : {}),
+  }));
 }
 
 // ---------- Markdown → HTML ----------
@@ -164,6 +209,7 @@ function renderInline(text, mapHref) {
 const joinLines = (parts) => parts.reduce((joined, part) =>
   joined + (/[A-Za-z0-9,.;:!?)]$/.test(joined) && /^[A-Za-z0-9(]/.test(part) ? " " : "") + part);
 
+const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 const isTableRow = (line) => /^\|.*\|\s*$/.test(line);
 const splitRow = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
 
@@ -184,6 +230,15 @@ export function renderMarkdown(markdown, { mapHref = (href) => href } = {}) {
     const heading = /^(#{2,3}) (.+)$/.exec(line);
     if (heading) {
       out.push(`<h${heading[1].length}>${inline(heading[2].trim())}</h${heading[1].length}>`);
+      i += 1;
+      continue;
+    }
+
+    // 圖片：獨立一行的 ![說明](/blog-img/<文章代稱>/檔名.jpg)。只收站內 blog-img 底下的圖，說明同時當圖說。
+    const image = IMAGE_LINE.exec(line.trim());
+    if (image && IMAGE_PATTERN.test(image[2])) {
+      const alt = escapeHtml(image[1].trim());
+      out.push(`<figure class="blog-figure"><img src="${escapeHtml(image[2])}" alt="${alt}" loading="lazy" decoding="async" />${alt ? `<figcaption>${alt}</figcaption>` : ""}</figure>`);
       i += 1;
       continue;
     }
@@ -225,7 +280,7 @@ export function renderMarkdown(markdown, { mapHref = (href) => href } = {}) {
     // 少了分隔線的表格列、沒有文字的「## 」不會被上面任何分支處理，不先前進就會卡在同一行跑不完。
     const paragraph = [line.trim()];
     i += 1;
-    while (i < lines.length && lines[i].trim() && !/^(#{2,3} |>|- |\d+\. )/.test(lines[i]) && !isTableRow(lines[i])) {
+    while (i < lines.length && lines[i].trim() && !/^(#{2,3} |>|- |\d+\. |!\[)/.test(lines[i]) && !isTableRow(lines[i])) {
       paragraph.push(lines[i].trim());
       i += 1;
     }
@@ -256,12 +311,51 @@ function internalLinkProblem(link, post, allSlugs, publishedSlugs) {
   return null;
 }
 
-/** 回傳這篇文章不符合格式的地方（空陣列＝通過）。 */
-export function checkPostFormat(post, allPosts) {
+/** 內文用到的圖片：路徑要對、檔案要在、不能太大（太大代表沒壓縮）。 */
+function imageProblems(post) {
   const problems = [];
-  const fail = (ok, message) => { if (!ok) problems.push(message); };
+  for (const [, src] of post.body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
+    if (!IMAGE_PATTERN.test(src)) {
+      problems.push(`圖片路徑要寫成 /blog-img/<文章代稱>/檔名.jpg（jpg、png、webp）：${src}`);
+      continue;
+    }
+    const file = join(ROOT, src);
+    if (!existsSync(file)) { problems.push(`找不到圖片 ${src}`); continue; }
+    const size = statSync(file).size;
+    if (size > IMAGE_MAX_BYTES) problems.push(`圖片 ${src} 有 ${Math.round(size / 1024)}KB，先壓縮到 500KB 以內`);
+  }
+  for (const line of post.body.split("\n")) {
+    if (line.includes("![") && !IMAGE_LINE.test(line.trim())) problems.push(`圖片要自己獨立一行：${line.trim().slice(0, 30)}…`);
+  }
+  return problems;
+}
+
+/** 站內連結都要連得到（文章、頁面）。 */
+function linkProblems(post, allPosts) {
   const allSlugs = new Set(allPosts.map((p) => p.slug));
   const publishedSlugs = new Set(allPosts.filter((p) => !p.draft).map((p) => p.slug));
+  const links = new Set([...post.body.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)\s]*)\)/g)].map((m) => m[1]));
+  return [...links].map((link) => internalLinkProblem(link, post, allSlugs, publishedSlugs)).filter(Boolean);
+}
+
+/**
+ * 大使心得的格式：學生自己寫的經驗，不套攻略那套 SEO 結構，只擋「太短、沒摘要、連結或圖片壞掉」。
+ */
+function checkStoryFormat(post, allPosts) {
+  const problems = [];
+  const fail = (ok, message) => { if (!ok) problems.push(message); };
+  fail(between(post.title.length, 8, 40), `標題長度 ${post.title.length}（要 8-40 字）`);
+  fail(between(post.description.length, 30, 110), `description 長度 ${post.description.length}（要 30-110 字）`);
+  fail(!/^# /m.test(post.body), "內文不能有 H1（大標由頁面輸出）");
+  fail(countCjk(post.body) >= 300, `內文 ${countCjk(post.body)} 個中文字（至少 300）`);
+  return [...problems, ...linkProblems(post, allPosts), ...imageProblems(post)];
+}
+
+/** 回傳這篇文章不符合格式的地方（空陣列＝通過）。 */
+export function checkPostFormat(post, allPosts) {
+  if (post.category === "story") return checkStoryFormat(post, allPosts);
+  const problems = [];
+  const fail = (ok, message) => { if (!ok) problems.push(message); };
 
   fail(between(post.title.length, 15, 40), `標題長度 ${post.title.length}（要 15-40 字）`);
   fail(between(post.metaTitle.length, 15, 30), `meta_title 長度 ${post.metaTitle.length}（要 15-30 字）`);
@@ -301,11 +395,7 @@ export function checkPostFormat(post, allPosts) {
     fail(between(faq.answer.length, 30, 160), `常見問題「${faq.question}」的答案 ${faq.answer.length} 字（要 30-160）`);
   }
 
-  const links = [...post.body.matchAll(/\]\((\/[^)\s]*)\)/g)].map((m) => m[1]);
+  const links = [...post.body.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)\s]*)\)/g)].map((m) => m[1]);
   fail(new Set(links).size >= 3, `站內連結只有 ${new Set(links).size} 個不同的（至少 3 個）`);
-  for (const link of new Set(links)) {
-    const problem = internalLinkProblem(link, post, allSlugs, publishedSlugs);
-    if (problem) problems.push(problem);
-  }
-  return problems;
+  return [...problems, ...linkProblems(post, allPosts), ...imageProblems(post)];
 }

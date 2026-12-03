@@ -743,6 +743,35 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 .ha-card b { display: block; font-size: 15px; font-weight: 800; }
 .ha-card p { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
 
+/* ---- IG 按鈕（手繪風圖示＋帳號；文章作者區塊、人脈網名片共用）---- */
+.ig-ico { width: 24px; height: 24px; flex: none; display: block; }
+.ig-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 12px; font-size: 14.5px; font-weight: 800; color: var(--ink);
+  background: #fff; border: 2px solid var(--ink); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 3px 4px 0 rgba(26,26,26,.9); transition: .15s;
+}
+.ig-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 5px 0 rgba(26,26,26,.9); background: var(--crayon-pink-soft); }
+.ig-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+
+/* ---- 首頁：最新大使心得（tools/build-blog.mjs 寫進首頁；沒有心得時整塊不出現）---- */
+.home-stories-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.home-story { display: flex; flex-direction: column; background: #fff; border: 2px solid var(--ink); box-shadow: 4px 5px 0 rgba(26,26,26,.9); padding: 22px 22px 20px; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; transition: .15s; }
+.home-story:nth-child(even) { border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px; }
+.home-story:hover { transform: translate(-1px, -2px); box-shadow: 5px 7px 0 rgba(26,26,26,.9); }
+.home-story h3 { font-size: 17px; font-weight: 800; line-height: 1.5; }
+.home-story p { margin-top: 8px; color: var(--ink-soft); font-size: 14px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.home-story-by { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: auto; padding-top: 16px; font-size: 13.5px; }
+.home-story-by span:last-child { color: var(--ink-soft); }
+.home-story-av { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--crayon-yellow-soft); display: flex; align-items: center; justify-content: center; font-size: 15px; overflow: hidden; }
+.home-story-av img { width: 100%; height: 100%; object-fit: cover; }
+.home-stories-more { margin-top: 28px; text-align: center; }
+
+/* ---- 計畫頁：這個計畫的大使心得 ---- */
+.prog-stories { list-style: none; display: grid; gap: 8px; }
+.prog-stories a { display: block; padding: 12px 16px; border: 1.5px solid var(--line-strong); border-radius: 12px; font-weight: 700; transition: .15s; }
+.prog-stories a:hover { border-color: var(--ink); background: var(--bg-soft); }
+.prog-stories span { display: block; margin-top: 2px; color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+
 /* ---- 首頁：UniEmbassy 能幫你什麼（給學生／給品牌）---- */
 .home-for-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; max-width: 940px; margin: 0 auto; }
 .home-for-col { background: #fff; border: 2px solid var(--ink); box-shadow: 4px 5px 0 rgba(26,26,26,.9); padding: 26px 26px 24px; }
@@ -768,7 +797,7 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
   .about-hero-art { max-width: 420px; margin: 0 auto; order: -1; }
   .about-cards { grid-template-columns: repeat(2, 1fr); }
   .about-perks { grid-template-columns: repeat(3, 1fr); gap: 20px 12px; }
-  .about-myths, .about-steps, .about-voices, .home-about-cards, .home-for-cols { grid-template-columns: 1fr; }
+  .about-myths, .about-steps, .about-voices, .home-about-cards, .home-for-cols, .home-stories-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
   .about-hero h1 { font-size: 34px; }

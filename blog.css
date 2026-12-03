@@ -60,6 +60,44 @@
 .blog-empty { margin-top: 26px; color: var(--ink-soft); }
 .blog-empty a { text-decoration: underline; }
 
+/* ---------- 分類分頁（全部／攻略／大使心得）---------- */
+.blog-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.blog-tabs a { padding: 8px 18px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: #fff; font-size: 14.5px; font-weight: 700; color: var(--ink-soft); transition: .15s; }
+.blog-tabs a:hover { border-color: var(--ink); color: var(--ink); }
+.blog-tabs a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.blog-tag.story { background: var(--crayon-pink-soft); color: var(--ink); border: 1.5px solid var(--crayon-pink); margin-right: 6px; }
+.blog-item-by { display: block; margin-top: 10px; font-size: 13.5px; font-weight: 700; }
+.blog-item-by + time { margin-top: 2px; }
+
+/* 還沒有大使心得時的說明 */
+.blog-invite { margin-top: 26px; background: var(--crayon-yellow-soft); border: 2px solid var(--ink); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; box-shadow: 4px 5px 0 rgba(26,26,26,.9); padding: 28px 30px; }
+.blog-invite b { display: block; font-size: 19px; font-weight: 800; }
+.blog-invite p { margin-top: 8px; color: var(--ink-soft); font-size: 15px; line-height: 1.8; max-width: 620px; }
+.blog-invite .btn { margin-top: 16px; }
+
+/* ---------- 文章裡的圖片 ---------- */
+.blog-figure { margin-top: 26px; }
+.blog-figure img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-soft); }
+.blog-figure figcaption { margin-top: 8px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.6; text-align: center; }
+
+/* ---------- 大使心得：寫的是哪個計畫、作者區塊 ---------- */
+.blog-program { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 36px; padding: 16px 20px; border: 1.5px solid var(--line-strong); border-radius: var(--radius); background: #fff; transition: .15s; }
+.blog-program:hover { border-color: var(--ink); box-shadow: var(--shadow); }
+.blog-program span { color: var(--ink-soft); font-size: 13.5px; }
+.blog-program b { font-size: 16px; font-weight: 800; }
+.blog-program b::after { content: " →"; }
+
+.blog-author { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 18px; margin-top: 28px; padding: 22px 24px; background: #fff; border: 2px solid var(--ink); border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px; box-shadow: 4px 5px 0 rgba(26,26,26,.9); }
+.blog-author-av { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--ink); background: var(--crayon-yellow-soft); display: flex; align-items: center; justify-content: center; font-size: 30px; overflow: hidden; }
+.blog-author-av img { width: 100%; height: 100%; object-fit: cover; }
+.blog-author-info { flex: 1 1 220px; min-width: 0; }
+.blog-author-label { display: block; color: var(--ink-soft); font-size: 12.5px; font-weight: 700; }
+.blog-author-info b { display: block; font-size: 18px; font-weight: 800; line-height: 1.4; }
+.blog-author-school { display: block; color: var(--ink-soft); font-size: 14px; }
+.blog-author-info p { margin-top: 6px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
+.blog-author-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.blog-author-card { font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
 @media (max-width: 620px) {
   .blog-post h1 { font-size: 26px; }
   .blog-body { font-size: 16.5px; }
@@ -67,4 +105,7 @@
   .blog-body h3 { font-size: 18px; }
   .blog-cta { padding: 24px 20px; }
   .blog-item { padding: 18px 18px; }
+  .blog-invite { padding: 22px 20px; }
+  .blog-author { padding: 20px 18px; }
+  .blog-author-links { width: 100%; }
 }

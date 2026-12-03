@@ -86,11 +86,14 @@
     grid.querySelectorAll(".profile-card").forEach((el) => el.onclick = () => openProfile(el.dataset.id));
   }
 
+  // 手繪風 IG 圖示：跟文章作者區塊同一個（tools/blog-authors.mjs 的 IG_ICON），改的話兩邊一起改
+  const IG_ICON = '<svg class="ig-ico" viewBox="0 0 44 44" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7.5 h15 q7 .5 7 7.5 v14.5 q-.5 7 -7.5 7 h-15 q-7 -.5 -7 -7.5 v-14 q.5 -7 7.5 -7.5 Z" fill="#fac0d2"/><circle cx="22" cy="22" r="7" fill="#fff"/><circle cx="31" cy="13" r="1.6" fill="#1a1a1a" stroke="none"/></svg>';
+
   function openProfile(id) {
     const p = profiles.find((x) => x.id === id);
     if (!p) return;
     const contact = p.contactOpen && p.igUrl
-      ? `<a href="${esc(p.igUrl)}" target="_blank" rel="noopener" class="btn" style="width:100%;justify-content:center;">💬 找 ${esc(p.nickname)} 聊聊（IG）</a>`
+      ? `<a href="${esc(p.igUrl)}" target="_blank" rel="noopener" class="btn" style="width:100%;justify-content:center;gap:8px;">${IG_ICON} 找 ${esc(p.nickname)} 聊聊（IG）</a>`
       : `<div class="contact-locked">這位大使目前未開放聯繫</div>`;
     document.getElementById("pmBody").innerHTML = `
       <button class="modal-close" id="pmClose">✕</button>
@@ -428,6 +431,9 @@
     try { profiles = await DB.getProfiles(); } catch (err) { console.error(err); profiles = []; }
     render();
     loadLeaderboard();
+    // 大使心得文章底下的「看大使名片」是連 network.html?card=<名片 id> 過來的：直接打開那張名片
+    const card = new URLSearchParams(location.search).get("card");
+    if (card) openProfile(card);
     // 會員頁的「✏️ 編輯」是連 network.html?edit=1 過來的（member 頁沒有這個 modal，不重複做一份）
     const wantEdit = new URLSearchParams(location.search).get("edit") === "1";
     if (DB.initAuth) {

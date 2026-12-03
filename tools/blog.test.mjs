@@ -38,6 +38,58 @@ const source = [
   "不算。",
 ].join("\n");
 
+// 一篇大使心得：只有必要欄位＋作者，內文不套攻略那套結構
+const story = [
+  "---",
+  "title: 我在某品牌當校園大使的一年",
+  "description: 從報名、面試到實際執行任務，我把當校園大使一年的經過和收穫整理成這篇心得。",
+  "date: 2026-12-01",
+  "category: story",
+  "author: 小明",
+  "author_profile: 11111111-2222-3333-4444-555555555555",
+  "program: itri-2026",
+  "---",
+  "",
+  "心得".repeat(160),
+].join("\n");
+
+test("分類：沒寫是攻略，大使心得要有作者", () => {
+  assert.equal(parsePost("sample", source).category, "guide");
+  const post = parsePost("my-story", story);
+  assert.equal(post.category, "story");
+  assert.equal(post.author, "小明");
+  assert.equal(post.authorProfile, "11111111-2222-3333-4444-555555555555");
+  assert.equal(post.program, "itri-2026");
+  assert.throws(() => parsePost("x", story.replace("category: story", "category: news")), /category/);
+  assert.throws(() => parsePost("x", story.replace("author: 小明\n", "")), /author/);
+  assert.throws(() => parsePost("x", story.replace("11111111-2222-3333-4444-555555555555", "小明的名片")), /author_profile/);
+  assert.throws(() => parsePost("x", story.replace("program: itri-2026", "program: ../etc")), /program/);
+});
+
+test("大使心得的格式比攻略寬：只擋太短、沒摘要、連結或圖片壞掉", () => {
+  const post = parsePost("my-story", story);
+  assert.deepEqual(checkPostFormat(post, [post]), []);
+  const short = parsePost("my-story", story.replace("心得".repeat(160), "太短了"));
+  assert.ok(checkPostFormat(short, [short]).some((p) => p.includes("至少 300")));
+  const broken = parsePost("my-story", story + "\n\n[壞連結](/blog/missing/)\n\n![照片](/blog-img/my-story/not-there.jpg)\n\n![外站圖](https://example.com/a.jpg)\n\n文字裡夾 ![圖](/blog-img/my-story/a.jpg)");
+  const problems = checkPostFormat(broken, [broken]);
+  assert.ok(problems.some((p) => p.includes("不存在的文章")));
+  assert.ok(problems.some((p) => p.includes("找不到圖片 /blog-img/my-story/not-there.jpg")));
+  assert.ok(problems.some((p) => p.includes("圖片路徑要寫成")));
+  assert.ok(problems.some((p) => p.includes("獨立一行")));
+});
+
+test("Markdown 轉 HTML：圖片只收站內 blog-img 底下的，說明會當圖說", () => {
+  const html = renderMarkdown("前一段\n![擺攤 <現場>](/blog-img/my-story/1.jpg)\n後一段");
+  assert.equal(html, [
+    "<p>前一段</p>",
+    '<figure class="blog-figure"><img src="/blog-img/my-story/1.jpg" alt="擺攤 &lt;現場&gt;" loading="lazy" decoding="async" /><figcaption>擺攤 &lt;現場&gt;</figcaption></figure>',
+    "<p>後一段</p>",
+  ].join("\n"));
+  assert.ok(!renderMarkdown("![x](https://evil.example/a.jpg)").includes("<img"));
+  assert.ok(!renderMarkdown("![x](/blog-img/../config.js)").includes("<img"));
+});
+
 test("讀得到欄位與常見問題", () => {
   const post = parsePost("sample", source);
   assert.equal(post.title, "標題：含冒號");
@@ -102,10 +154,14 @@ test("正式站只看得到已發布的文章，給 sitemap 的清單也不含�
   const all = await readAllPosts();
   const published = await readPublishedPosts();
   assert.deepEqual(published.map((p) => p.slug), all.filter((p) => !p.draft).map((p) => p.slug));
-  assert.deepEqual(blogManifest(all), published.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt })));
+  assert.deepEqual(blogManifest(all).map((p) => [p.slug, p.updatedAt]), published.map((p) => [p.slug, p.updatedAt]));
   const draft = parsePost("wip", source.replace("date:", "status: draft\ndate:"));
   const live = parsePost("live", source);
-  assert.deepEqual(blogManifest([draft, live]), [{ slug: "live", updatedAt: "2026-11-24" }]);
+  assert.deepEqual(blogManifest([draft, live]), [{ slug: "live", updatedAt: "2026-11-24", category: "guide", title: "標題：含冒號" }]);
+  // 大使心得多帶作者和計畫，計畫頁靠這兩個欄位列出心得
+  assert.deepEqual(blogManifest([parsePost("my-story", story)]), [{
+    slug: "my-story", updatedAt: "2026-12-01", category: "story", title: "我在某品牌當校園大使的一年", author: "小明", program: "itri-2026",
+  }]);
 });
 
 test("Markdown 轉 HTML：格式怪的行不會卡住，連結網址只跳脫一次", () => {

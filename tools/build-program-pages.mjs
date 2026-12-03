@@ -80,7 +80,7 @@ async function fetchLivePrograms({ url, key }) {
 }
 
 // ---------- 頁面 ----------
-function pageHTML(p, slug) {
+function pageHTML(p, slug, stories = []) {
   const url = `${SITE}/p/${slug}/`;
   const paid = p.paid;
   const open = p.recruiting !== false;
@@ -143,7 +143,7 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
       <nav class="nav-links">
         <a href="/">找計畫</a>
         <a href="/about.html">什麼是校園大使</a>
-        <a href="/blog/">攻略文章</a>
+        <a href="/blog/">攻略與心得</a>
         <a href="/events.html">活動</a>
       </nav>
     </div>
@@ -182,7 +182,10 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
           : `<a href="/" class="btn">看其他計畫</a>`}
       </div>
 
-      <h4>分享這個機會</h4>
+      ${stories.length ? `<h4>這個計畫的大使心得</h4>
+      <ul class="prog-stories">${stories.map((st) => `<li><a href="/blog/${esc(st.slug)}/">${esc(st.title)}${st.author ? `<span>文／${esc(st.author)}</span>` : ""}</a></li>`).join("")}</ul>
+
+      ` : ""}<h4>分享這個機會</h4>
       <div class="prog-share">
         <code id="shareUrl">${esc(url)}</code>
         <button class="btn ghost" id="copyBtn" type="button">複製連結</button>
@@ -211,10 +214,10 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
 `;
 }
 
-// 部落格的 sitemap 項目：讀 build-blog 產出的清單 blog/posts.json（＝真的有頁面的文章）。
+// 部落格清單：讀 build-blog 產出的 blog/posts.json（＝真的有頁面的文章）。
 // 不直接讀 Markdown，所以某篇文章寫壞、沒產出頁面時，sitemap 不會列出打不開的網址，
 // 也不會把還在線上的舊文章拿掉。清單不存在或壞掉就當作沒有文章。
-async function readBlogEntries() {
+async function readBlogPosts() {
   let list;
   try {
     list = JSON.parse(await readFile(join(ROOT, "blog", "posts.json"), "utf8"));
@@ -222,15 +225,34 @@ async function readBlogEntries() {
     return [];
   }
   if (!Array.isArray(list)) return [];
-  const posts = list.filter((p) =>
+  return list.filter((p) =>
     p && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug) && /^\d{4}-\d{2}-\d{2}$/.test(p.updatedAt) &&
     existsSync(join(ROOT, "blog", p.slug, "index.html")));
+}
+
+// 部落格的 sitemap 項目。分類頁只在「有大使心得」時才列：
+// 沒有心得時，攻略頁跟 /blog/ 內容一樣（canonical 指回 /blog/），大使心得頁是空的（noindex）。
+function blogSitemapEntries(posts) {
   if (posts.length === 0) return [];
-  const newest = posts.map((p) => p.updatedAt).sort().at(-1);
+  const newestOf = (list) => list.map((p) => p.updatedAt).sort().at(-1);
+  const stories = posts.filter((p) => p.category === "story");
+  const guides = posts.filter((p) => p.category !== "story");
   return [
-    { loc: "/blog/", lastmod: newest, freq: "weekly", pri: "0.8" },
+    { loc: "/blog/", lastmod: newestOf(posts), freq: "weekly", pri: "0.8" },
+    ...(stories.length && guides.length ? [{ loc: "/blog/guides/", lastmod: newestOf(guides), freq: "weekly", pri: "0.7" }] : []),
+    ...(stories.length ? [{ loc: "/blog/stories/", lastmod: newestOf(stories), freq: "weekly", pri: "0.8" }] : []),
     ...posts.map((p) => ({ loc: `/blog/${p.slug}/`, lastmod: p.updatedAt, freq: "monthly", pri: "0.7" })),
   ];
+}
+
+/** 每個計畫代稱 → 寫這個計畫的大使心得（文章的 program 欄位＝計畫頁網址的代稱）。 */
+function storiesByProgram(posts) {
+  const map = new Map();
+  for (const p of posts) {
+    if (p.category !== "story" || !p.program || typeof p.title !== "string") continue;
+    map.set(p.program, [...(map.get(p.program) ?? []), { slug: p.slug, title: p.title, author: typeof p.author === "string" ? p.author : "" }]);
+  }
+  return map;
 }
 
 // blogEntries 的 lastmod 用文章自己的更新日，不是今天
@@ -275,10 +297,13 @@ async function main() {
     seen.set(slug, p);
   }
 
+  const blogPosts = await readBlogPosts();
+  const programStories = storiesByProgram(blogPosts);
+
   for (const [slug, p] of seen) {
     const dir = join(PAGES_DIR, slug);
     await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "index.html"), pageHTML(p, slug), "utf8");
+    await writeFile(join(dir, "index.html"), pageHTML(p, slug, programStories.get(slug) ?? []), "utf8");
   }
 
   // 清掉已下架計畫的殘頁，免得死頁被 Google 收錄
@@ -293,7 +318,7 @@ async function main() {
     }
   }
 
-  const blogEntries = await readBlogEntries();
+  const blogEntries = blogSitemapEntries(blogPosts);
   await writeFile(join(ROOT, "sitemap.xml"), sitemapXML([...seen.keys()], blogEntries), "utf8");
 
   // 首頁「計畫清單更新於」：上架中計畫的內容有變才換成今天，沒變就不動（見 home-page.mjs）

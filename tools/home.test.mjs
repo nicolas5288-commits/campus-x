@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { fillHomePrograms, programsFingerprint, staticProgramCards, stampHomeUpdated, taipeiToday } from "./home-page.mjs";
+import { fillHomePrograms, fillHomeStories, programsFingerprint, staticProgramCards, stampHomeUpdated, taipeiToday } from "./home-page.mjs";
 
 const page = (date, hash) => [
   `<script type="application/ld+json">{ "dateModified": "${date}" }</script>`,
@@ -116,4 +116,24 @@ test("首頁先寫好的產業選項跟 data.js 的 CATEGORIES 一致", async ()
 test("首頁有計畫卡片區的標記", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotThrow(() => fillHomePrograms(html, programs, opts));
+});
+
+test("最新大使心得：最多 3 篇，沒有心得時整塊不出現，再跑一次不會變", async () => {
+  const shellHtml = "<main><!-- stories:start --><!-- stories:end --></main>";
+  const story = (n) => ({ href: `/blog/s${n}/`, title: `心得 ${n} <b>`, description: "摘要 & 更多", author: `作者${n}`, school: n === 1 ? "某某大學" : "", avatarUrl: n === 1 ? "https://x.example/a.jpg" : "", avatarEmoji: "🦊" });
+  const filled = fillHomeStories(shellHtml, [1, 2, 3, 4].map(story));
+  assert.equal(filled.changed, true);
+  assert.equal((filled.html.match(/class="home-story"/g) || []).length, 3);
+  assert.ok(filled.html.includes('href="/blog/s1/"'));
+  assert.ok(filled.html.includes("心得 1 &lt;b&gt;"));
+  assert.ok(filled.html.includes('<img src="https://x.example/a.jpg" alt="" loading="lazy" />'));
+  assert.ok(filled.html.includes("🦊"));
+  assert.ok(filled.html.includes('href="/blog/stories/"'));
+  assert.equal(fillHomeStories(filled.html, [1, 2, 3, 4].map(story)).changed, false);
+  // 心得都下架了：區塊拿掉，回到只有標記
+  assert.equal(fillHomeStories(filled.html, []).html, shellHtml);
+  assert.throws(() => fillHomeStories("<p>沒有標記</p>", []), /stories:start/);
+  // 真的首頁有標記
+  const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotThrow(() => fillHomeStories(home, []));
 });
