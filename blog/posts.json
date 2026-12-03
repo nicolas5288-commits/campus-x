@@ -1,22 +1,32 @@
 [
   {
     "slug": "why-brands-need-campus-ambassadors",
-    "updatedAt": "2026-12-03"
+    "updatedAt": "2026-12-03",
+    "category": "guide",
+    "title": "企業為什麼要做校園大使計畫？看得到的效益與三個趨勢"
   },
   {
     "slug": "campus-ambassador-resume",
-    "updatedAt": "2026-11-24"
+    "updatedAt": "2026-11-24",
+    "category": "guide",
+    "title": "校園大使履歷怎麼寫？報名重點、經歷句型與作品集整理"
   },
   {
     "slug": "campus-ambassador-salary",
-    "updatedAt": "2026-11-24"
+    "updatedAt": "2026-11-24",
+    "category": "guide",
+    "title": "校園大使薪水怎麼算？有薪無薪、四種報酬型態與判斷方法"
   },
   {
     "slug": "campus-ambassador-vs-internship",
-    "updatedAt": "2026-11-24"
+    "updatedAt": "2026-11-24",
+    "category": "guide",
+    "title": "校園大使算實習嗎？和實習、打工的差別與選擇方法"
   },
   {
     "slug": "campus-ambassador-worth-it",
-    "updatedAt": "2026-11-24"
+    "updatedAt": "2026-11-24",
+    "category": "guide",
+    "title": "校園大使有用嗎？適合誰、學得到什麼、怎麼判斷值不值得"
   }
 ]
