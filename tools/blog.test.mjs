@@ -193,4 +193,8 @@ test("格式檢查抓得到常見問題", () => {
   assert.ok(linkProblems.some((p) => p.includes("不存在的文章")));
   assert.ok(linkProblems.some((p) => p.includes("不存在的頁面")));
   assert.ok(linkProblems.some((p) => p.includes("結尾要有斜線")));
+  // 分類頁不是文章，但一定會產生，連過去不算壞連結
+  const toCategory = parsePost("tocat", source.replace("內文", "內文[a](/blog/guides/)[b](/blog/stories/)[c](/blog/)"));
+  const categoryProblems = checkPostFormat(toCategory, [toCategory]);
+  assert.ok(!categoryProblems.some((p) => p.includes("不存在的文章") || p.includes("結尾要有斜線")));
 });

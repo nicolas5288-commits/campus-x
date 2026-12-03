@@ -301,6 +301,8 @@ function internalLinkProblem(link, post, allSlugs, publishedSlugs) {
   if (path === "/" || path === "/blog/") return null;
   const article = /^\/blog\/([^/]+)\/$/.exec(path);
   if (article) {
+    // 分類頁（/blog/guides/、/blog/stories/）一定會產生，可以直接連
+    if (RESERVED_SLUGS.has(article[1])) return null;
     if (!allSlugs.has(article[1])) return `連到不存在的文章 ${link}`;
     // 已發布的文章不能把讀者帶去正式站看不到的草稿
     if (!post.draft && !publishedSlugs.has(article[1])) return `已發布文章連到草稿 ${link}`;
