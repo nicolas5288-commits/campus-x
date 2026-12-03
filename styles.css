@@ -965,3 +965,40 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 }
 .rowlist .rl-del:hover { background: #fdeaea; border-color: #f0c9c4; color: #c0392b; }
 .rowlist .rl-add { margin-top: 10px; }
+
+/* ---------- 大使心得投稿頁（story.html，v57）---------- */
+.story-banner { background: var(--crayon-yellow-soft); border: 1.5px solid var(--crayon-yellow); border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; font-size: 14.5px; line-height: 1.6; }
+.story-banner a { text-decoration: underline; }
+.story-q { border-top: 1px dashed var(--line-strong); padding-top: 20px; margin-top: 4px; }
+.story-q .field { margin-bottom: 10px; }
+.story-q .field label > span { font-size: 15px; color: var(--ink); }
+.story-q textarea { min-height: 128px; }
+.story-count { font-size: 12.5px; color: var(--ink-soft); margin-top: 6px; min-height: 16px; }
+.story-count.ok, .story-total.ok { color: var(--paid); }
+.story-total { font-size: 13.5px; color: var(--ink-soft); margin: 4px 0 18px; min-height: 18px; font-weight: 600; }
+.story-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 20px; }
+.story-photo-pick { cursor: pointer; }
+.story-photo .hint { font-size: 12.5px; color: var(--ink-soft); }
+.story-photo-preview { flex-basis: 100%; display: flex; gap: 14px; align-items: flex-start; margin-top: 4px; }
+.story-photo-preview img { width: 132px; height: 132px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line-strong); flex: none; background: var(--bg-soft); }
+.story-photo-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.story-photo-side input[type="text"] { width: 100%; padding: 10px 13px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 14.5px; font-family: inherit; outline: none; background: #fff; color: var(--ink); }
+.story-photo-side input[type="text"]:focus { border-color: var(--ink); }
+.story-agree { align-items: flex-start; font-size: 14px; line-height: 1.6; color: var(--ink-soft); border-top: 1px dashed var(--line-strong); padding-top: 18px; }
+.story-agree input { flex: none; margin-top: 3px; }
+.story-nudge { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--crayon-pink-soft); border-radius: 14px; padding: 16px 18px; margin: 0 auto 20px; max-width: 460px; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
+.story-nudge span { color: var(--ink-soft); }
+@media (max-width: 520px) {
+  .story-photo-preview img { width: 96px; height: 96px; }
+}
+
+/* ---------- 後台「心得文章」審核卡 ＋ 會員頁「我的心得文章」（v57）---------- */
+.story-rev-img { display: block; max-width: 260px; max-height: 200px; border-radius: 10px; border: 1px solid var(--line-strong); margin-top: 8px; }
+.story-rev-cap { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+.story-rev-text { white-space: pre-wrap; line-height: 1.7; }
+.story-slug { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; font-size: 13.5px; color: var(--ink-soft); }
+.story-slug input { flex: 1; min-width: 180px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 9px; font-size: 14px; font-family: ui-monospace, Menlo, monospace; outline: none; }
+.story-slug input:focus { border-color: var(--ink); }
+/* 計畫詳情「學長姐怎麼說」底下：導去寫完整的心得文章 */
+.rev-story-link { display: block; margin-top: 14px; font-size: 13.5px; font-weight: 700; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.rev-story-link:hover { color: var(--ink); }

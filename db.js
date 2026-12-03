@@ -1205,10 +1205,251 @@ window.DB = (function () {
     if (error) throw error;
   }
 
+  // ========== 大使心得文章 stories（v19）==========
+  // 學生投稿（引導式四題＋每題一張照片）→ 後台審核 → 通過後 GitHub Action 產生靜態文章頁
+  // （tools/build-blog.mjs 讀 status=live 的列）。題目定義在 data.js 的 STORY_QUESTIONS。
+  const STORY_BUCKET = "story-images";
+  const STORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const STORY_RESERVED_SLUGS = ["guides", "stories"];   // 分類頁的網址，文章不能用
+  const PHOTO_MAX_SIDE = 1600;
+  const PHOTO_MAX_BYTES = 500 * 1024;
+
+  // schema_v19_stories.sql 還沒跑（或剛跑完、API 快取還沒更新）時會收到的錯誤
+  function storyNotReady(error) {
+    const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
+    return /PGRST202|PGRST205|42P01|42883|could not find the (table|function)|does not exist/i.test(text);
+  }
+  const STORY_NOT_READY_MSG = "心得投稿功能還在開通中，請晚一點再試";
+
+  function loadPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("這張照片讀不了，請換一張 JPG 或 PNG")); };
+      img.src = url;
+    });
+  }
+  // 心得照片上傳前自動壓縮：等比縮到長邊 1600px、轉 JPEG，壓到 500KB 以內。
+  // 先降品質，還是太大再縮尺寸；跟頭貼的 compressImage 不同，這裡不裁成正方形。
+  // 讀不了的檔（例如電腦上的 HEIC）直接報錯，不會把原檔傳上去。
+  async function compressPhoto(file, maxSide = PHOTO_MAX_SIDE, maxBytes = PHOTO_MAX_BYTES) {
+    if (!file || !/^image\//.test(file.type || "")) throw new Error("請選圖片檔（JPG 或 PNG）");
+    const img = await loadPhoto(file);
+    const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+    if (!w0 || !h0) throw new Error("這張照片讀不了，請換一張 JPG 或 PNG");
+    const draw = (side, quality) => new Promise((resolve) => {
+      const scale = Math.min(1, side / Math.max(w0, h0));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w0 * scale));
+      canvas.height = Math.max(1, Math.round(h0 * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";                       // 透明底的 PNG 轉 JPEG 會變黑，先鋪白
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
+    });
+    // 最後幾步（800px 以下）是保險：一般照片在前面幾步就過了，只有細節極多的圖才會走到
+    const steps = [[maxSide, 0.82], [maxSide, 0.72], [maxSide, 0.6], [1280, 0.7], [1280, 0.55], [1024, 0.6], [800, 0.6],
+      [800, 0.45], [640, 0.5], [480, 0.45]]
+      .filter(([side]) => side <= maxSide);
+    for (const [side, quality] of steps) {
+      const blob = await draw(side, quality);
+      if (blob && blob.size <= maxBytes) return blob;
+    }
+    throw new Error("這張照片壓縮後還是太大，請換一張");
+  }
+  // 存在資料庫裡的是路徑；要顯示時才換成網址（本機模式存的是 dataURL，原樣回傳）
+  function storyImageUrl(path) {
+    if (!path) return "";
+    if (/^data:image\//.test(path)) return path;
+    if (!sb) return "";
+    return sb.storage.from(STORY_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  // 把照片放上圖片空間，回 { path, url, bytes }。本機模式不上傳，回 dataURL。
+  // 傳進來的可以是原檔，也可以是 compressPhoto 壓好的（表單在選照片當下就先壓，馬上告訴使用者壓完多大）；
+  // 已經是 500KB 以內的 JPEG 就不再壓第二次。
+  async function uploadStoryImage(file) {
+    const ready = file && file.type === "image/jpeg" && file.size <= PHOTO_MAX_BYTES;
+    if (!sb) {
+      // 本機模式只是 demo：壓小一點，免得塞爆 localStorage
+      const small = await compressPhoto(file, 800, 120 * 1024);
+      const dataUrl = await new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(small);
+      });
+      return { path: dataUrl, url: dataUrl, bytes: small.size };
+    }
+    if (!currentUser) throw new Error("請先登入再上傳照片");
+    const blob = ready ? file : await compressPhoto(file);
+    const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await sb.storage.from(STORY_BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (error) {
+      if (/bucket not found/i.test(error.message || "")) throw new Error(STORY_NOT_READY_MSG);
+      throw new Error("照片上傳失敗：" + (error.message || "請再試一次"));
+    }
+    return { path, url: storyImageUrl(path), bytes: blob.size };
+  }
+  function storyImagePaths(story) {
+    return Object.values((story && story.images) || {}).map((img) => img && img.path).filter((p) => p && !/^data:/.test(p));
+  }
+  // 刪掉沒人用的圖。失敗不擋主流程（圖留著只是佔一點空間）。
+  async function removeStoryImages(paths) {
+    if (!sb || !paths || !paths.length) return;
+    try { await sb.storage.from(STORY_BUCKET).remove(paths); } catch {}
+  }
+  function normalizeStory(r) {
+    return { ...r, answers: r.answers || {}, images: r.images || {} };
+  }
+  // 投稿或修改自己的心得。狀態由後端決定（save_my_story）：新投稿和修改後都是待審；已上架的不能改。
+  // form: { id?, title, authorName, programId, programName, answers: {why,tasks,gains,advice}, images: {題目key: {path, caption}} }
+  async function saveStory(form) {
+    const payload = {
+      title: form.title, author_name: form.authorName,
+      program_id: form.programId || null, program_name: form.programName,
+      answers: form.answers || {}, images: form.images || {},
+    };
+    if (!sb) {
+      const s = loadStore();
+      s.stories = s.stories || [];
+      const now = new Date().toISOString();
+      const existing = form.id ? s.stories.find((x) => x.id === form.id) : null;
+      if (form.id && !existing) throw new Error("找不到這篇心得");
+      if (existing && existing.status === "live") throw new Error("已經上架的心得不能直接修改，想改請聯絡我們");
+      if (existing) {
+        Object.assign(existing, payload, { status: "pending", reject_reason: null, updated_at: now });
+        saveStore(s);
+        return { id: existing.id };
+      }
+      const id = "st-" + Date.now();
+      s.stories.push({ ...payload, id, user_id: "local", slug: null, status: "pending", reject_reason: null, created_at: now, updated_at: now, published_at: null });
+      saveStore(s);
+      return { id };
+    }
+    if (!currentUser) throw new Error("請先登入再投稿");
+    const { data, error } = await sb.rpc("save_my_story", { form: form.id ? { ...payload, id: form.id } : payload });
+    if (error) {
+      if (storyNotReady(error)) throw new Error(STORY_NOT_READY_MSG);
+      throw error;   // 字數不夠這類訊息是資料庫用中文寫的，直接給使用者看
+    }
+    // 修改時被換掉或移除的舊照片：存檔成功後才清，而且只清這篇已經沒在用的
+    const stillUsed = new Set(storyImagePaths(payload));
+    await removeStoryImages((form.removedPaths || []).filter((p) => p && !/^data:/.test(p) && !stillUsed.has(p)));
+    return { id: data };
+  }
+  // 我投過的心得（所有狀態），新的在前
+  async function getMyStories() {
+    if (!sb) {
+      return [...(loadStore().stories || [])].map(normalizeStory).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    }
+    if (!currentUser) return [];
+    const { data, error } = await sb.from("stories").select("*")
+      .eq("user_id", currentUser.id).order("created_at", { ascending: false });
+    if (error) {
+      if (storyNotReady(error)) return [];   // v19 還沒跑：當成沒投過，不要讓會員頁壞掉
+      throw error;
+    }
+    return (data || []).map(normalizeStory);
+  }
+  // 撤回還沒上架的投稿（已上架的要請管理員下架）
+  async function deleteMyStory(id) {
+    if (!sb) {
+      const s = loadStore();
+      const target = (s.stories || []).find((x) => x.id === id);
+      if (!target) return;
+      if (target.status === "live") throw new Error("已經上架的心得不能自己刪，想下架請聯絡我們");
+      s.stories = s.stories.filter((x) => x.id !== id);
+      saveStore(s);
+      return;
+    }
+    if (!currentUser) throw new Error("請先登入");
+    const { data, error } = await sb.from("stories").delete()
+      .eq("id", id).eq("user_id", currentUser.id).neq("status", "live").select("id, images");
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("沒有刪到：已經上架的心得不能自己刪，想下架請聯絡我們");
+    await removeStoryImages(storyImagePaths(data[0]));
+  }
+  // ---- 後台 ----
+  async function getPendingStories() {
+    if (!sb) return (loadStore().stories || []).filter((x) => x.status === "pending").map(normalizeStory);
+    const { data, error } = await sb.from("stories").select("*").eq("status", "pending").order("created_at", { ascending: true });
+    if (error) {
+      if (storyNotReady(error)) throw new Error("請先在 Supabase 跑 schema_v19_stories.sql");
+      throw error;
+    }
+    return (data || []).map(normalizeStory);
+  }
+  async function getLiveStoriesAdmin() {
+    if (!sb) return (loadStore().stories || []).filter((x) => x.status === "live").map(normalizeStory);
+    const { data, error } = await sb.from("stories").select("*").eq("status", "live").order("published_at", { ascending: false });
+    if (error) {
+      if (storyNotReady(error)) throw new Error("請先在 Supabase 跑 schema_v19_stories.sql");
+      throw error;
+    }
+    return (data || []).map(normalizeStory);
+  }
+  // 通過上架：要給一個網址代稱（/blog/<代稱>/）。文章頁由 GitHub Action 產生，最慢 6 小時後出現。
+  async function approveStory(id, slug) {
+    const clean = String(slug || "").trim().toLowerCase();
+    if (!STORY_SLUG.test(clean)) throw new Error("網址代稱只能用小寫英文、數字和連字號（例：itri-ambassador-story）");
+    if (STORY_RESERVED_SLUGS.includes(clean)) throw new Error("這個代稱是分類頁的網址，換一個");
+    if (!sb) {
+      const s = loadStore();
+      const list = s.stories || [];
+      if (list.some((x) => x.id !== id && x.slug === clean)) throw new Error("這個網址代稱已經有別篇在用，換一個");
+      const target = list.find((x) => x.id === id);
+      if (!target) throw new Error("找不到這篇心得");
+      Object.assign(target, { status: "live", slug: clean, reject_reason: null, published_at: target.published_at || new Date().toISOString() });
+      saveStore(s);
+      return { slug: clean };
+    }
+    // 下架後重新上架的，保留第一次的上架時間（文章日期不會跳）
+    const { data: cur, error: readErr } = await sb.from("stories").select("published_at").eq("id", id).maybeSingle();
+    if (readErr) throw readErr;
+    if (!cur) throw new Error("找不到這篇心得");
+    const { data, error } = await sb.from("stories")
+      .update({ status: "live", slug: clean, reject_reason: null, published_at: cur.published_at || new Date().toISOString() })
+      .eq("id", id).select("id");
+    if (error) {
+      if (error.code === "23505" || /stories_slug_uniq|duplicate key/i.test(error.message || "")) throw new Error("這個網址代稱已經有別篇在用，換一個");
+      throw error;
+    }
+    if (!data || !data.length) throw new Error("沒有更新到資料（請確認你有後台權限）");
+    return { slug: clean };
+  }
+  // 退回（待審的）或下架（已上架的）：都是把狀態改成 rejected，作者在會員頁看得到原因、可以改完重送。
+  async function rejectStory(id, reason) {
+    if (!sb) {
+      const s = loadStore();
+      const target = (s.stories || []).find((x) => x.id === id);
+      if (target) { target.status = "rejected"; target.reject_reason = reason || null; }
+      saveStore(s);
+      return;
+    }
+    const { data, error } = await sb.from("stories").update({ status: "rejected", reject_reason: reason || null }).eq("id", id).select("id");
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("沒有更新到資料（請確認你有後台權限）");
+  }
+  // 永久刪除（不可逆），照片一併清掉
+  async function deleteStory(id) {
+    if (!sb) {
+      const s = loadStore();
+      s.stories = (s.stories || []).filter((x) => x.id !== id);
+      saveStore(s);
+      return;
+    }
+    const { data, error } = await sb.from("stories").delete().eq("id", id).select("id, images");
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("沒有刪除任何資料（請確認已跑 schema_v19_stories.sql）");
+    await removeStoryImages(storyImagePaths(data[0]));
+  }
+
   // ========== 貢獻積分排行榜 ==========
   // 本機模式：從 localStorage 內容照同權重動態算（demo 用）
   function localScoreCounts() {
     const s = loadStore();
+    const stories = (s.stories || []).filter((x) => x.status === "live").length;
     const reviews = new Set((s.reviews || []).filter((r) => r.status === "live").map((r) => r.program_id)).size;
     const notes = (s.notes || []).filter((n) => n.status === "accepted").length;
     const programs = localAllPrograms().filter((p) => String(p.id).startsWith("u-") && p.status === "live").length;
@@ -1216,11 +1457,11 @@ window.DB = (function () {
     let liveProfile = null;
     if (own) { const m = localAllProfiles().find((p) => p.id === own.id); if (m && m.status === "live") liveProfile = m; }
     const events = (s.events || []).filter((e) => e.status === "live").length;
-    const score = reviews * 20 + notes * 10 + programs * 30 + (liveProfile ? 10 : 0) + events * 15;
-    return { reviews, notes, programs, profile: liveProfile ? 1 : 0, events, score, liveProfile };
+    const score = reviews * 20 + notes * 10 + programs * 30 + (liveProfile ? 10 : 0) + events * 15 + stories * 50;
+    return { reviews, notes, programs, profile: liveProfile ? 1 : 0, events, stories, score, liveProfile };
   }
   async function getMyScore() {
-    if (!sb) { const c = localScoreCounts(); return { reviews: c.reviews, notes: c.notes, programs: c.programs, profile: c.profile, events: c.events, score: c.score }; }
+    if (!sb) { const c = localScoreCounts(); return { reviews: c.reviews, notes: c.notes, programs: c.programs, profile: c.profile, events: c.events, stories: c.stories, score: c.score }; }
     if (!currentUser) return null;
     const { data, error } = await sb.rpc("my_score");
     if (error) throw error;
@@ -1264,6 +1505,9 @@ window.DB = (function () {
     getBrandWishes, submitBrandWish, toggleWishVote, deleteBrandWish,
     submitFeatureWish, getFeatureWishesAdmin, deleteFeatureWish,
     getLeaderboard, getMyScore,
+    compressPhoto, uploadStoryImage, storyImageUrl,
+    saveStory, getMyStories, deleteMyStory,
+    getPendingStories, getLiveStoriesAdmin, approveStory, rejectStory, deleteStory,
     cfg,
     CATEGORIES: (window.CATEGORIES || []).filter((c) => c !== "全部"),
   };

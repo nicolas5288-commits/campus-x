@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// 部落格產生器 — 把 content/blog/*.md 渲染成靜態頁：
+// 部落格產生器 — 把 content/blog/*.md 和學生投稿的大使心得渲染成靜態頁：
 //   blog/index.html（全部文章）、blog/guides/（攻略）、blog/stories/（大使心得）、blog/<slug>/index.html（文章）。
 // 另外把最新 3 篇大使心得寫進首頁（index.html 的 stories:start／end 之間）。
+//
+// 文章有兩個來源：
+//   1. content/blog/*.md：站方寫的攻略，或手動上架的心得
+//   2. Supabase 的 stories 表：學生在 story.html 投稿、後台審核通過的心得（tools/blog-stories.mjs）
 //
 // 為什麼產靜態頁：這個站是純靜態的 GitHub Pages，內容直接寫在 HTML 裡，Google 和 AI 爬蟲不用跑 JS 就讀得到。
 //
@@ -16,6 +20,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CATEGORIES, ROOT, blogManifest, checkPostFormat, escapeHtml as esc, readAllPosts, renderMarkdown } from "./blog-lib.mjs";
 import { IG_ICON, fetchAuthorProfiles, readSupabaseConfig } from "./blog-authors.mjs";
+import { fetchAuthorsByUser, fetchLiveStories, fetchProgramSlugs, storageBaseOf, submittedStoryPosts } from "./blog-stories.mjs";
 import { fillHomeStories } from "./home-page.mjs";
 
 const SITE = "https://uniembassy.tw";
@@ -64,7 +69,7 @@ async function readAssetVersion() {
 
 const organization = { "@type": "Organization", name: SITE_NAME, url: SITE, logo: LOGO };
 
-function head({ title, description, url, canonical = url, noindex = false, type, ver, extra = "", ld }) {
+function head({ title, description, url, canonical = url, noindex = false, type, ver, extra = "", ld, image = OG_IMAGE }) {
   return `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -78,12 +83,12 @@ ${PREVIEW ? '  <meta name="robots" content="noindex, nofollow" />\n' : noindex ?
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${esc(url)}" />
-  <meta property="og:image" content="${OG_IMAGE}" />
+  <meta property="og:image" content="${esc(image)}" />
   <meta property="og:locale" content="zh_TW" />
 ${extra}  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${esc(title)}" />
   <meta name="twitter:description" content="${esc(description)}" />
-  <meta name="twitter:image" content="${OG_IMAGE}" />
+  <meta name="twitter:image" content="${esc(image)}" />
   <link rel="stylesheet" href="/styles.css?v=${ver}" />
   <link rel="stylesheet" href="/blog.css?v=${ver}" />
   <link rel="manifest" href="/manifest.json" />
@@ -155,7 +160,8 @@ function ctaHTML(post) {
   return `    <aside class="blog-cta">
       <b>想直接看有哪些校園大使在招募？</b>
       <p>UniEmbassy 把全台開放中的校園大使計畫整理在同一頁，任務、福利和報名方式都寫清楚。</p>
-      <a href="/#programs" class="btn">看看開放中的計畫</a>
+      <a href="/#programs" class="btn">看看開放中的計畫</a>${post.category === "story" ? `
+      <a href="/story.html" class="blog-cta-more">我也當過大使，寫一篇心得</a>` : ""}
     </aside>`;
 }
 
@@ -214,7 +220,7 @@ function postHTML(post, posts, ver, { author = null, programTitle = null } = {})
         datePublished: post.publishedAt,
         dateModified: post.updatedAt,
         ...(post.keywords.length ? { keywords: post.keywords.join(", ") } : {}),
-        image: OG_IMAGE,
+        image: post.image || OG_IMAGE,
         author: isStory
           ? { "@type": "Person", name: post.author, ...(author?.ig ? { sameAs: [author.ig.url] } : {}) }
           : organization,
@@ -248,7 +254,16 @@ function postHTML(post, posts, ver, { author = null, programTitle = null } = {})
     ? `${CATEGORIES.story.label} · ${esc(bylineText(post, author))}`
     : esc(SITE_NAME);
 
-  return head({ title: `${post.metaTitle}｜${SITE_NAME}`, description: post.description, url, type: "article", ver, extra, ld }) + `
+  // 計畫還上架中就連到計畫頁；已下架或站上沒有的計畫（投稿心得常見）只顯示名稱
+  const programBlock = !isStory ? "" : programTitle
+    ? `
+    <a class="blog-program" href="/p/${esc(post.program)}/"><span>這篇心得寫的計畫</span><b>${programTitle}</b></a>
+`
+    : post.programName ? `
+    <div class="blog-program"><span>這篇心得寫的計畫</span><b>${esc(post.programName)}</b></div>
+` : "";
+
+  return head({ title: `${post.metaTitle}｜${SITE_NAME}`, description: post.description, url, type: "article", ver, extra, ld, image: post.image || OG_IMAGE }) + `
   <main class="page blog-page">
     <nav class="blog-crumbs" aria-label="目前位置">
       <a href="/">首頁</a><span aria-hidden="true">›</span><a href="${BASE}/">${BLOG_NAME}</a><span aria-hidden="true">›</span><a href="${BASE}/${view.path}">${view.tab}</a>
@@ -257,12 +272,10 @@ function postHTML(post, posts, ver, { author = null, programTitle = null } = {})
       <h1>${esc(post.title)}${draftBadge(post)}</h1>
       <p class="blog-meta">${meta} · 更新於 <time datetime="${post.updatedAt}">${post.updatedAt}</time></p>
       <div class="blog-body">
-${renderMarkdown(post.body, { mapHref })}
+${post.bodyHtml ?? renderMarkdown(post.body, { mapHref })}
       </div>
     </article>
-${isStory && programTitle ? `
-    <a class="blog-program" href="/p/${esc(post.program)}/"><span>這篇心得寫的計畫</span><b>${programTitle}</b></a>
-` : ""}${isStory ? `
+${programBlock}${isStory ? `
 ${authorHTML(post, author)}
 ` : ""}
 ${ctaHTML(post)}
@@ -280,8 +293,16 @@ ${others.map((p) => `        <li><a href="${BASE}/${p.slug}/">${esc(p.title)}</a
 /** 還沒有大使心得時，分類頁上放的說明：告訴當過大使的人，文章刊出時會帶出名片和 IG。 */
 const STORY_EMPTY = `    <div class="blog-invite">
       <b>大使心得還在準備中</b>
-      <p>當過校園大使、想分享經驗的話，先到人脈網建立大使名片並填上 IG。文章刊出時，名片和 IG 會放在文章底下，讓更多同學和品牌認識你。</p>
-      <a href="/network.html" class="btn">建立大使名片</a>
+      <p>當過校園大使嗎？回答四個問題就能投稿。文章刊出時，你的大使名片和 IG 會放在文章底下，讓更多同學和品牌認識你，還能拿 +50 貢獻積分。</p>
+      <a href="/story.html" class="btn">寫一篇心得</a>
+      <a href="/network.html" class="blog-invite-more">先建立大使名片</a>
+    </div>`;
+
+/** 已經有心得時，大使心得頁最下面的投稿邀請。 */
+const STORY_INVITE = `    <div class="blog-invite">
+      <b>你也當過校園大使？</b>
+      <p>回答四個問題就能投稿。文章刊出時，你的大使名片和 IG 會放在文章底下，還能拿 +50 貢獻積分。</p>
+      <a href="/story.html" class="btn">寫一篇心得</a>
     </div>`;
 
 /**
@@ -354,14 +375,47 @@ ${items.map((p) => `      <li>
           ${p.category === "story" ? `<span class="blog-item-by">${esc(bylineText(p, authors.get(p.authorProfile)))}</span>\n          ` : ""}<time datetime="${p.updatedAt}">${p.updatedAt}</time>
         </a>
       </li>`).join("\n")}
-    </ul>` : empty}
+    </ul>${viewKey === "story" ? `\n${STORY_INVITE}` : ""}` : empty}
   </main>
 ` + foot(ver);
 }
 
+/**
+ * 學生投稿、後台審核通過的心得（Supabase 的 stories 表）。回 { posts, authors }。
+ * 資料表還沒建（schema_v19_stories.sql 還沒跑）就當成沒有投稿。
+ * 連不上時：正式產頁直接中止（還沒寫任何檔案，blog/ 維持上一版，已上架的心得不會被當成不見而刪頁）；
+ * 本機看草稿時只提醒、照樣產 Markdown 文章（沒網路也能預覽）。
+ */
+async function loadSubmittedStories(supabase, takenSlugs) {
+  let found;
+  try {
+    found = await fetchLiveStories(supabase);
+  } catch (err) {
+    if (!PREVIEW) throw err;
+    console.log(`⚠️ 讀不到投稿心得（${err.message}），這次預覽只有 Markdown 文章`);
+    return { posts: [], authors: [] };
+  }
+  if (found.tableMissing) {
+    console.log("ℹ️ 資料庫還沒有 stories 表（schema_v19_stories.sql 還沒跑），這次只產 Markdown 文章");
+    return { posts: [], authors: [] };
+  }
+  if (found.rows.length === 0) return { posts: [], authors: [] };
+  const [programSlugs, authorsByUser] = await Promise.all([
+    fetchProgramSlugs(supabase),
+    fetchAuthorsByUser(found.rows.map((row) => row.user_id), supabase),
+  ]);
+  const { posts, skipped } = submittedStoryPosts(
+    found.rows,
+    { storageBase: storageBaseOf(supabase.url), programSlugs, authorsByUser },
+    takenSlugs,
+  );
+  for (const item of skipped) console.log(`⚠️ 投稿心得 ${item.id} 沒有產頁：${item.reason}`);
+  return { posts, authors: [...authorsByUser.values()] };
+}
+
 async function main() {
   const all = await readAllPosts();
-  const posts = PREVIEW ? all : all.filter((post) => !post.draft);
+  const markdownPosts = PREVIEW ? all : all.filter((post) => !post.draft);
 
   // 格式檢查：要上線的文章不過就中止；草稿只提醒（還在寫）。
   let blocked = false;
@@ -375,12 +429,20 @@ async function main() {
   if (blocked) throw new Error("有已發布的文章不符合格式，先修好或把 status 改成 draft");
 
   // 作者的大使名片：有文章填 author_profile 才連線去讀。讀不到會在這裡中止，還沒寫任何檔案，blog/ 維持上一版。
-  const profileIds = posts.map((post) => post.authorProfile).filter(Boolean);
-  const authors = profileIds.length ? await fetchAuthorProfiles(profileIds, await readSupabaseConfig()) : new Map();
+  const supabase = await readSupabaseConfig();
+  const profileIds = markdownPosts.map((post) => post.authorProfile).filter(Boolean);
+  const authors = profileIds.length ? await fetchAuthorProfiles(profileIds, supabase) : new Map();
   const authorOf = (post) => authors.get(post.authorProfile) ?? null;
-  for (const post of posts) {
+  for (const post of markdownPosts) {
     if (post.authorProfile && !authorOf(post)) console.log(`⚠️ ${post.slug}：找不到上架中的大使名片 ${post.authorProfile}，文章底下只會顯示作者名字`);
   }
+
+  // 學生投稿的心得：跟 Markdown 文章合在一起，新的在前。
+  // 代稱不能跟任何一篇 Markdown 文章撞名（草稿也算：草稿之後發布時才不會突然搶走網址）。
+  const submitted = await loadSubmittedStories(supabase, new Set(all.map((post) => post.slug)));
+  for (const author of submitted.authors) authors.set(author.id, author);
+  const posts = [...markdownPosts, ...submitted.posts]
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.slug.localeCompare(b.slug));
 
   const ver = await readAssetVersion();
   await mkdir(OUT_DIR, { recursive: true });
@@ -388,6 +450,8 @@ async function main() {
     const dir = join(OUT_DIR, post.slug);
     await mkdir(dir, { recursive: true });
     const programTitle = post.program ? await readProgramTitle(post.program) : null;
+    // 投稿心得寫的計畫如果沒有計畫頁（還沒產出來），就不要登記成「這個計畫的心得」，免得計畫頁清單對不上
+    if (post.fromSubmission && post.program && !programTitle) post.program = "";
     await writeFile(join(dir, "index.html"), postHTML(post, posts, ver, { author: authorOf(post), programTitle }), "utf8");
   }
   await writeFile(join(OUT_DIR, "index.html"), listHTML("all", posts, ver, authors), "utf8");
@@ -430,7 +494,7 @@ async function main() {
 
   const drafts = all.filter((post) => post.draft).length;
   const storyCount = posts.filter((post) => post.category === "story").length;
-  console.log(`✓ 產生 ${posts.length} 篇文章頁（攻略 ${posts.length - storyCount}、大使心得 ${storyCount}）＋3 個列表頁 → ${PREVIEW ? "blog-preview/（本機預覽，含草稿）" : "blog/"}`);
+  console.log(`✓ 產生 ${posts.length} 篇文章頁（攻略 ${posts.length - storyCount}、大使心得 ${storyCount}${submitted.posts.length ? `，其中 ${submitted.posts.length} 篇是學生投稿` : ""}）＋3 個列表頁 → ${PREVIEW ? "blog-preview/（本機預覽，含草稿）" : "blog/"}`);
   if (!PREVIEW && drafts) console.log(`  另有 ${drafts} 篇草稿沒有產頁（要看草稿：node tools/build-blog.mjs --drafts）`);
   if (homeChanged) console.log("✓ 首頁的最新大使心得已更新");
   if (removed.length) console.log(`✓ 清掉 ${removed.length} 個殘頁：${removed.join(", ")}`);

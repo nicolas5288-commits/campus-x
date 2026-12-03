@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>寫一篇大使心得 · UniEmbassy</title>
+  <meta name="description" content="當過校園大使？回答四個問題，把你的經驗留給學弟妹。審核上架後文章底下會放你的大使名片和 IG，還能拿 +50 貢獻積分。" />
+  <link rel="canonical" href="https://uniembassy.tw/story.html" />
+  <link rel="stylesheet" href="styles.css?v=57" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#1a1a1a" />
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a href="index.html" class="logo"><span class="dot"></span>UniEmbassy</a>
+      <nav class="nav-links">
+        <a href="index.html">找計畫</a>
+        <a href="about.html">什麼是校園大使</a>
+        <a href="blog/">攻略與心得</a>
+        <a href="network.html">人脈網</a>
+        <a href="events.html">活動</a>
+        <a href="#" class="btn ghost sm" id="loginBtn">登入 / 註冊</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page">
+    <a href="blog/stories/" class="back-link">← 看大使心得</a>
+    <div class="page-head">
+      <h1>✍️ 寫一篇大使心得</h1>
+      <p>當過校園大使？回答四個問題，把你的經驗留給學弟妹。審核上架後，文章底下會放你的大使名片和 IG，還能拿 <b>+50 貢獻積分</b>。</p>
+    </div>
+
+    <!-- 未登入：先登入再寫，寫到一半才不會因為跳去登入而不見 -->
+    <div id="needLogin" class="admin-gate" style="display:none;">
+      <p style="color:var(--ink-soft);margin-bottom:18px;">先登入再開始寫，這樣文章才會記在你的帳號下，審核進度也查得到。</p>
+      <button class="btn" id="loginCta">使用 Google 登入</button>
+    </div>
+
+    <div id="loadingWrap" class="admin-empty">載入中…</div>
+
+    <div id="formWrap" class="form-card" style="display:none;margin-top:24px;">
+      <div class="story-banner" id="storyBanner" style="display:none;"></div>
+      <form id="storyForm" novalidate>
+        <div class="field"><label><span>你參加的是哪個計畫？ <span class="hint">必填</span></span>
+          <select id="programSelect"><option value="">請選擇</option></select></label></div>
+        <div class="field" id="programNameField" style="display:none;"><label><span>計畫名稱 <span class="hint">站上沒有的計畫，自己填</span></span>
+          <input type="text" id="programName" maxlength="60" placeholder="例：XX 品牌第 3 屆校園大使" /></label></div>
+
+        <div class="field"><label><span>文章標題 <span class="hint">8 到 40 個字</span></span>
+          <input type="text" id="storyTitle" maxlength="40" placeholder="例：當了一年 XX 校園大使，我學到的三件事" /></label>
+          <div class="story-count" id="titleCount"></div></div>
+
+        <div class="field"><label><span>作者名字 <span class="hint">會顯示在文章上，可以用暱稱</span></span>
+          <input type="text" id="authorName" maxlength="20" placeholder="你的名字或暱稱" /></label></div>
+
+        <!-- 四個引導題：story.js 依 data.js 的 STORY_QUESTIONS 產生 -->
+        <div id="storyQuestions"></div>
+
+        <div class="story-total" id="storyTotal"></div>
+
+        <label class="check-line story-agree">
+          <input type="checkbox" id="storyAgree" />
+          <span>我同意 UniEmbassy 公開這篇心得和照片；照片是我自己拍的，或已經取得照片裡的人同意。</span>
+        </label>
+
+        <div class="auth-err" id="storyErr" style="margin:12px 0;"></div>
+        <button type="submit" class="btn" id="storySubmit" style="width:100%;justify-content:center;">送出審核</button>
+        <p class="hint" style="margin-top:10px;text-align:center;">寫到一半會自動存在這台裝置（照片除外），下次打開可以接著寫。</p>
+      </form>
+    </div>
+
+    <div id="successWrap" class="form-card" style="display:none;margin-top:24px;">
+      <div class="success-box">
+        <div class="big">🎉</div>
+        <h2>已送出，謝謝你的分享！</h2>
+        <p>我們審核後會上架到「大使心得」。通過後文章頁最慢 6 小時內出現，你會拿到 <b>+50 貢獻積分</b>。審核進度在<a href="member.html">會員頁</a>看得到。</p>
+        <div class="story-nudge" id="storyNudge" style="display:none;"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+          <a href="member.html" class="btn">看審核進度</a>
+          <a href="blog/stories/" class="btn ghost">看其他大使心得</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="config.js?v=57"></script>
+  <script src="data.js?v=57"></script>
+  <script src="db.js?v=57"></script>
+  <script src="authui.js?v=57"></script>
+  <script src="story.js?v=57"></script>
+  <script src="nav.js?v=57"></script>
+  <script src="install.js?v=57"></script>
+</body>
+</html>
