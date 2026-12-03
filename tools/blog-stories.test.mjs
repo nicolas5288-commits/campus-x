@@ -6,6 +6,7 @@ import {
   STORY_QUESTIONS, fetchAuthorsByUser, fetchLiveStories, fetchProgramSlugs,
   storageBaseOf, storyToPost, submittedStoryPosts,
 } from "./blog-stories.mjs";
+import { blogManifest } from "./blog-lib.mjs";
 
 const USER = "c2fbb7f2-9585-4c17-b8d6-d05c79fca599";
 const OTHER_USER = "11111111-2222-3333-4444-555555555555";
@@ -182,4 +183,12 @@ test("讀計畫代稱和作者名片", async () => {
   assert.equal(authors.get(USER).ig.handle, "an.an");
   // 沒有任何合法編號就不連線
   assert.equal((await fetchAuthorsByUser(["x"], { url: "u", key: "k" }, async () => { throw new Error("不該連線"); })).size, 0);
+});
+
+test("文章清單會標出哪些是投稿產出來的（後台審核時用來判斷代稱有沒有被站方文章用掉）", () => {
+  const submitted = storyToPost(row(), { storageBase: BASE });
+  const markdown = { slug: "campus-guide", draft: false, updatedAt: "2026-12-01", category: "guide", title: "站方寫的攻略" };
+  const manifest = blogManifest([submitted, markdown]);
+  assert.equal(manifest[0].submitted, true);
+  assert.equal("submitted" in manifest[1], false);
 });

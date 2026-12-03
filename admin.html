@@ -479,10 +479,13 @@
         const slug = sub.querySelector(`[data-sslug="${CSS.escape(id)}"]`).value.trim().toLowerCase();
         b.disabled = true;
         try {
-          // 跟站方寫的文章撞名的話，這篇會產不出頁面，先擋下來（沿用自己原本的代稱不算撞名）
-          if (!(story && story.slug === slug)) {
-            const taken = await fetch("/blog/posts.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []);
-            if (Array.isArray(taken) && taken.some(p => p.slug === slug)) throw new Error("這個網址代稱已經有文章在用，換一個");
+          // 跟站方寫的文章撞名的話，這篇會產不出頁面，先擋下來。
+          // 清單裡標 submitted 的是投稿產出來的頁面：下架後重新上架、沿用自己原本的代稱不算撞名
+          // （投稿之間的撞名由資料庫擋）。站方文章用掉的代稱，就算是它原本的也要換。
+          const reusingOwn = !!(story && story.slug === slug);
+          const taken = await fetch("/blog/posts.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []);
+          if (Array.isArray(taken) && taken.some(p => p.slug === slug && !(p.submitted && reusingOwn))) {
+            throw new Error("這個網址代稱已經有文章在用，換一個");
           }
           await DB.approveStory(id, slug);
           toast("已通過 ✓ 文章頁最慢 6 小時內自動上線");
