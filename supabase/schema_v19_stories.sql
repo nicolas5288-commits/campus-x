@@ -86,7 +86,6 @@ declare
   v      text;
   img    jsonb;
   p      text;
-  total  int := 0;
 begin
   if uid is null then
     raise exception '請先登入';
@@ -107,14 +106,16 @@ begin
 
   foreach k in array array['why', 'tasks', 'gains', 'advice'] loop
     v := btrim(coalesce(form->'answers'->>k, ''));
-    if char_length(v) < 40 then
-      raise exception '每一題至少寫 40 個字';
+    -- 四題不限字數（v20 拿掉了每題 40～1500 字、合計 300 字的規定），但每題都要寫。
+    -- 20000 是防有人亂灌資料的安全上限，前台不會顯示。
+    -- btrim 只會去掉頭尾的空格，整題只有換行或 tab 的也要當成沒寫
+    if char_length(v) < 1 or v !~ '\S' then
+      raise exception '四題都要寫，有一題還是空的';
     end if;
-    if char_length(v) > 1500 then
-      raise exception '每一題最多 1500 個字';
+    if char_length(v) > 20000 then
+      raise exception '每一題最多 20000 個字';
     end if;
     ans := ans || jsonb_build_object(k, v);
-    total := total + char_length(v);
 
     img := form->'images'->k;
     if img is not null and jsonb_typeof(img) = 'object' then
@@ -129,10 +130,6 @@ begin
       ));
     end if;
   end loop;
-
-  if total < 300 then
-    raise exception '四題加起來至少要 300 個字，現在是 % 個字', total;
-  end if;
 
   if nullif(btrim(coalesce(form->>'id', '')), '') is null then
     if (select count(*) from stories where user_id = uid and status = 'pending') >= 3 then

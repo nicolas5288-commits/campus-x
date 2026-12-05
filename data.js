@@ -438,8 +438,10 @@ window.STORY_QUESTIONS = [
   { "key": "gains", "heading": "最大的收穫是什麼？", "hint": "學到的能力、認識的人、拿到的資源，或對履歷的幫助。" },
   { "key": "advice", "heading": "想提醒學弟妹什麼？", "hint": "適合什麼樣的人？報名或面試前要先知道的事。" }
 ];
-// 投稿的字數規則（資料庫 save_my_story 也檢查同一套，改這裡要一起改 supabase/schema_v19_stories.sql）
-window.STORY_RULES = { titleMin: 8, titleMax: 40, authorMax: 20, programMin: 2, programMax: 60, answerMin: 40, answerMax: 1500, totalMin: 300, captionMax: 60 };
+// 投稿的字數規則（資料庫 save_my_story 也檢查同一套，改這裡要一起改 supabase/schema_v19_stories.sql 和 schema_v20_story_no_word_limit.sql）
+// 四題不限字數：2026-12-05 拿掉了「每題 40～1500 字、四題合計至少 300 字」，但每題都要寫（answerMin: 1）。
+// answerMax 是防有人亂灌資料的安全上限，表單上不顯示。
+window.STORY_RULES = { titleMin: 8, titleMax: 40, authorMax: 20, programMin: 2, programMax: 60, answerMin: 1, answerMax: 20000, captionMax: 60 };
 
 // 各計畫的 Dcard 公開討論（外連整理，非原文；顯示在計畫詳情「學長姐怎麼說」的 Dcard 分頁）
 // key = program id；之後某品牌變成計畫，這裡對上 id 就會自動出現 Dcard 分頁。
