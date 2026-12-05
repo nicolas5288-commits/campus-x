@@ -161,6 +161,7 @@
           <div class="q-brand">${esc([p.school, p.grade].filter(Boolean).join(" · ") || p.headline || "")}</div>
         </div>
         <span class="tag ${s.cls}" style="font-size:13.5px;padding:5px 12px;">${s.t}</span>
+        <a class="btn ghost sm" href="share.html">💌 做明信片</a>
         <a class="btn sm" href="network.html?edit=1">✏️ 編輯</a>
       </div>
       ${reason}
@@ -245,7 +246,7 @@
     list.innerHTML = mine.map((p) => {
       const s = STAT[p.status] || STAT.pending;
       const shareBtn = p.status === "live"
-        ? `<a class="btn sm" href="share.html?type=scout&brand=${encodeURIComponent(p.brand || p.title || "")}">📸 產生分享卡</a>`
+        ? `<a class="btn sm" href="share.html?type=scout&brand=${encodeURIComponent(p.brand || p.title || "")}">💌 做明信片</a>`
         : "";
       const reason = (p.status === "rejected" && p.reject_reason)
         ? `<div class="q-section" style="margin-top:8px;"><b>退回原因</b><div>${esc(p.reject_reason)}</div></div>` : "";
