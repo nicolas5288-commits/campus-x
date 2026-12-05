@@ -52,10 +52,25 @@ test("前台的字數規則跟資料庫 save_my_story 檢查的一致", async ()
   assert.ok(sql.includes(`char_length(pn) < ${rules.programMin} or char_length(pn) > ${rules.programMax}`));
   assert.ok(sql.includes(`char_length(v) < ${rules.answerMin}`));
   assert.ok(sql.includes(`char_length(v) > ${rules.answerMax}`));
-  assert.ok(sql.includes(`total < ${rules.totalMin}`));
+  // 四題不限字數：只要求每題都要寫，沒有「合計至少幾個字」這條了（2026-12-05 拿掉）
+  assert.equal(rules.answerMin, 1);
+  assert.equal(rules.totalMin, undefined);
+  assert.ok(!/total\s*</.test(sql), "資料庫不該再檢查四題合計字數");
   assert.ok(sql.includes(`, '')), ${rules.captionMax})`));
   // 四個題目的 key 在資料庫函式裡也是同一組
   assert.ok(sql.includes(`array[${STORY_QUESTIONS.map((q) => `'${q.key}'`).join(", ")}]`));
+});
+
+test("v20（只更新投稿函式的那份 SQL）跟 v19 裡的 save_my_story 一模一樣", async () => {
+  // 已經在跑的站只跑 v20，全新安裝跑 v19。兩邊的函式要是同一份，不然新舊站的規則會不一樣
+  const fn = (text) => /^create or replace function save_my_story\(form jsonb\)\n[\s\S]*?^\$fn\$ language plpgsql security definer set search_path = public;\n/m.exec(text)?.[0];
+  const v19 = fn(await readFile(new URL("../supabase/schema_v19_stories.sql", import.meta.url), "utf8"));
+  const v20text = await readFile(new URL("../supabase/schema_v20_story_no_word_limit.sql", import.meta.url), "utf8");
+  assert.ok(v19, "v19 裡找不到 save_my_story");
+  assert.equal(fn(v20text), v19);
+  // v20 只能有這一個函式：不建表、不動權限、不刪東西
+  const rest = v20text.replace(v19, "").split("\n").filter((line) => line.trim() && !line.startsWith("--"));
+  assert.deepEqual(rest, []);
 });
 
 test("投稿轉成文章：小標題、分段、照片、日期、作者和計畫", () => {

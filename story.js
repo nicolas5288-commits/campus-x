@@ -2,6 +2,7 @@
 // 照片在選的當下就壓縮（長邊 1600px、500KB 以內），送出時才上傳，所以中途放棄不會留下沒用的檔案。
 // 寫入走 DB.saveStory：狀態由後端 save_my_story 決定，新投稿和修改後都是「待審」。
 // 題目和字數規則在 data.js（STORY_QUESTIONS／STORY_RULES），後端檢查同一套。
+// 四題不限字數（只要求每題都要寫），標題、作者名字、計畫名稱還是有長度規定。
 (function () {
   const DB = window.DB;
   const QUESTIONS = window.STORY_QUESTIONS || [];
@@ -28,8 +29,8 @@
   function renderQuestions() {
     $("storyQuestions").innerHTML = QUESTIONS.map((q, i) => `
       <div class="story-q" data-key="${q.key}">
-        <div class="field"><label><span>${i + 1}. ${esc(q.heading)} <span class="hint">至少 ${RULES.answerMin} 個字</span></span>
-          <textarea data-answer="${q.key}" rows="5" maxlength="${RULES.answerMax}" placeholder="${esc(q.hint)}"></textarea></label>
+        <div class="field"><label><span>${i + 1}. ${esc(q.heading)}</span>
+          <textarea data-answer="${q.key}" rows="5" placeholder="${esc(q.hint)}"></textarea></label>
           <div class="story-count" data-count="${q.key}"></div>
         </div>
         <div class="story-photo">
@@ -111,24 +112,19 @@
   }
 
   // ---------- 字數 ----------
+  // 四題只顯示寫了幾個字，給作者參考，沒有要求要寫到多少
   function updateCounts() {
     let total = 0;
     QUESTIONS.forEach((q) => {
       const n = len(answerEl(q.key).value);
       total += n;
-      const el = one(`[data-count="${q.key}"]`);
-      el.textContent = n === 0 ? "" : (n < RULES.answerMin ? `${n} 個字，還差 ${RULES.answerMin - n} 個字` : `${n} 個字 ✓`);
-      el.classList.toggle("ok", n >= RULES.answerMin);
+      one(`[data-count="${q.key}"]`).textContent = n === 0 ? "" : `${n} 個字`;
     });
     const tn = len($("storyTitle").value);
     const tc = $("titleCount");
     tc.textContent = tn === 0 ? "" : (tn < RULES.titleMin ? `${tn} 個字，還差 ${RULES.titleMin - tn} 個字` : `${tn} 個字 ✓`);
     tc.classList.toggle("ok", tn >= RULES.titleMin);
-    const tot = $("storyTotal");
-    tot.textContent = total === 0 ? "" : (total < RULES.totalMin
-      ? `四題合計 ${total} 個字，至少要 ${RULES.totalMin} 個字（還差 ${RULES.totalMin - total}）`
-      : `四題合計 ${total} 個字 ✓`);
-    tot.classList.toggle("ok", total >= RULES.totalMin);
+    $("storyTotal").textContent = total === 0 ? "" : `四題合計 ${total} 個字`;
     return total;
   }
 
@@ -170,14 +166,12 @@
     if (tn < RULES.titleMin || tn > RULES.titleMax) return { msg: `標題要 ${RULES.titleMin} 到 ${RULES.titleMax} 個字`, el: $("storyTitle") };
     const an = len($("authorName").value);
     if (an < 1 || an > RULES.authorMax) return { msg: `請填作者名字（最多 ${RULES.authorMax} 個字）`, el: $("authorName") };
-    let total = 0;
+    // 四題不限字數，但每題都要寫（空的那題文章會只有標題沒內容）
     for (let i = 0; i < QUESTIONS.length; i++) {
       const n = len(answerEl(QUESTIONS[i].key).value);
-      total += n;
-      if (n < RULES.answerMin) return { msg: `第 ${i + 1} 題至少寫 ${RULES.answerMin} 個字（現在 ${n} 個字）`, el: answerEl(QUESTIONS[i].key) };
-      if (n > RULES.answerMax) return { msg: `第 ${i + 1} 題最多 ${RULES.answerMax} 個字`, el: answerEl(QUESTIONS[i].key) };
+      if (n < RULES.answerMin) return { msg: `第 ${i + 1} 題還沒寫`, el: answerEl(QUESTIONS[i].key) };
+      if (n > RULES.answerMax) return { msg: `第 ${i + 1} 題太長了（${n} 個字），最多 ${RULES.answerMax} 個字`, el: answerEl(QUESTIONS[i].key) };
     }
-    if (total < RULES.totalMin) return { msg: `四題加起來至少要 ${RULES.totalMin} 個字（現在 ${total} 個字）`, el: answerEl(QUESTIONS[0].key) };
     if (!$("storyAgree").checked) return { msg: "請勾選同意公開這篇心得和照片", el: $("storyAgree") };
     return null;
   }
