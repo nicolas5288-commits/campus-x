@@ -768,6 +768,52 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 .home-story-av img { width: 100%; height: 100%; object-fit: cover; }
 .home-stories-more { margin-top: 28px; text-align: center; }
 
+/* ---- 投稿入口（v58）：首頁 Hero 的一行連結、首頁的邀請區塊、人脈網的橫條 ---- */
+.hero-write {
+  display: inline-block; margin-top: 20px; max-width: 100%;
+  padding: 8px 18px; font-size: 14px; line-height: 1.6; color: var(--ink-soft);
+  background: var(--crayon-pink-soft); border: 1.5px solid var(--crayon-pink); border-radius: 999px; transition: .15s;
+}
+.hero-write b { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.hero-write:hover { border-color: var(--ink); color: var(--ink); transform: translateY(-1px); }
+
+.home-invite-wrap { padding-top: 34px; padding-bottom: 34px; }
+.home-invite {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px 32px; flex-wrap: wrap;
+  max-width: 940px; margin: 0 auto; padding: 30px 34px;
+  background: var(--crayon-pink-soft); border: 2px solid var(--ink); box-shadow: 4px 5px 0 rgba(26,26,26,.9);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+.home-invite-text { flex: 1 1 380px; min-width: 0; }
+.home-invite .eyebrow {
+  display: inline-block; font-size: 12.5px; font-weight: 700; padding: 5px 14px; border-radius: 999px;
+  color: #8a2f4d; background: #fff; border: 1.5px solid var(--crayon-pink);
+}
+.home-invite h2 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; margin-top: 12px; }
+.home-invite p { margin-top: 8px; color: var(--ink-soft); font-size: 15px; line-height: 1.75; max-width: 520px; }
+.home-invite-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-invite-cta .btn.ghost { background: #fff; }
+
+.net-write {
+  display: flex; align-items: center; gap: 14px 16px; flex-wrap: wrap; margin-bottom: 26px; padding: 16px 22px;
+  background: var(--crayon-pink-soft); border: 2px solid var(--ink); border-radius: 16px;
+  box-shadow: 3px 4px 0 rgba(26,26,26,.9); transition: .15s;
+}
+.net-write:hover { transform: translate(-1px, -2px); box-shadow: 4px 6px 0 rgba(26,26,26,.9); }
+.net-write-ico { flex: none; font-size: 26px; line-height: 1; }
+.net-write-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.net-write-text b { font-size: 16px; font-weight: 800; }
+.net-write-text span { color: var(--ink-soft); font-size: 13.5px; line-height: 1.6; }
+.net-write .btn { flex: none; }
+@media (max-width: 620px) {
+  .hero-write { font-size: 13px; padding: 8px 14px; }
+  .home-invite { padding: 24px 22px; }
+  .home-invite h2 { font-size: 20px; }
+  .home-invite-cta, .home-invite-cta .btn { width: 100%; justify-content: center; }
+  .net-write { padding: 16px 18px; }
+  .net-write .btn { width: 100%; justify-content: center; }
+}
+
 /* ---- 計畫頁：這個計畫的大使心得 ---- */
 .prog-card ul.prog-stories { gap: 8px; }
 .prog-card ul.prog-stories li { padding-left: 0; }
