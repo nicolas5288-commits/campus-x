@@ -1,260 +1,257 @@
-// 分享卡生成器 — canvas 生圖，一鍵下載發 IG 限動
+// 大使明信片 — 填品牌和名字、挑配色，產一張可以發 IG 限動的明信片
+// 畫圖的部分在 postcard.js，這支管表單、帶入名片資料、分享和下載。
 (function () {
-  const DB = window.DB;
-  const canvas = document.getElementById("cardCanvas");
-  const ctx = canvas.getContext("2d");
-  const W = 1080, H = 1920;
-  function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+  const DB = window.DB, P = window.Postcard;
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("cardCanvas");
+  const wrap = canvas.parentElement;
+  function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); }
 
-  // 配色主題（accent 用在光暈＋品牌字＋頁尾）
-  const THEMES = [
-    { key: "blue", bg: "#0e1116", accent: "#6ED0EE", name: "天藍" },
-    { key: "dark", bg: "#0a0a0a", accent: "#f5f5f5", name: "極簡黑" },
-    { key: "orange", bg: "#1a1108", accent: "#FFB454", name: "暖橘" },
-    { key: "purple", bg: "#140f1c", accent: "#B98CFF", name: "紫" },
-    { key: "green", bg: "#0a1510", accent: "#5FE3A1", name: "綠" },
-  ];
-  const state = { type: "join", brand: "", cohort: "", name: "", theme: THEMES[0], avatarImg: null };
-
-  // 各類型文案
-  function copy() {
-    const b = state.brand.trim() || "校園大使";
-    const c = state.cohort.trim();
-    switch (state.type) {
-      case "grad": return { kicker: "🎓 圓滿結業", pre: "我完成了", big: b, post: (c ? c + " " : "") + "校園大使任期" };
-      case "review": return { kicker: "✍️ 我在 UniEmbassy", pre: "分享了", big: b, post: "大使心得，幫助學弟妹" };
-      case "event": return { kicker: "🎪 我發起了活動", pre: "", big: b, post: "快來報名一起參加！" };
-      case "scout": return { kicker: "🕵️ 我挖到的情報", pre: "我提報的", big: b, post: "校園大使機會，正式上架！", badge: "＋30 貢獻積分 GET" };
-      default: return { kicker: "🎉 好消息", pre: "我正式成為", big: b, post: (c ? c + " " : "") + "校園大使" };
-    }
-  }
-
-  const FONT = '"PingFang TC", "Noto Sans TC", -apple-system, sans-serif';
-  function setFont(size, weight = "400") { ctx.font = `${weight} ${size}px ${FONT}`; }
-
-  function draw() {
-    const t = state.theme;
-    // 背景
-    ctx.fillStyle = t.bg;
-    ctx.fillRect(0, 0, W, H);
-    // 品牌色光暈（上方徑向）
-    const g = ctx.createRadialGradient(W / 2, 560, 40, W / 2, 560, 780);
-    g.addColorStop(0, hexA(t.accent, 0.28));
-    g.addColorStop(1, hexA(t.accent, 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.textAlign = "center";
-
-    // 頂部 logo
-    ctx.fillStyle = "#fff";
-    setFont(46, "800");
-    ctx.fillText("● UniEmbassy", W / 2, 150);
-
-    const c = copy();
-    // 用文字中心對齊，間距依字體大小動態算，四種卡都有穩定呼吸感
-    ctx.textBaseline = "middle";
-    let y = 600;
-    // kicker
-    ctx.fillStyle = t.accent;
-    setFont(50, "700");
-    ctx.fillText(c.kicker, W / 2, y);
-    y += 25 + 70; // kicker 半高 + gap
-    // pre line（可能為空）
-    if (c.pre) {
-      setFont(72, "600");
-      y += 36;
-      ctx.fillStyle = "#e8e8e8";
-      ctx.fillText(c.pre, W / 2, y);
-      y += 36 + 40;
-    }
-    // big brand（過長自動縮字）
-    let bigSize = 150;
-    setFont(bigSize, "800");
-    while (ctx.measureText(c.big).width > W - 140 && bigSize > 60) { bigSize -= 8; setFont(bigSize, "800"); }
-    y += bigSize / 2;
-    ctx.fillStyle = "#fff";
-    ctx.fillText(c.big, W / 2, y);
-    y += bigSize / 2 + 60;
-    // post line（過長換行）
-    setFont(60, "600");
-    y += 30;
-    ctx.fillStyle = "#e8e8e8";
-    wrapText(c.post, W / 2, y, W - 160, 82);
-    ctx.textBaseline = "alphabetic";
-
-    // 積分成就 badge（目前只有 scout 卡型有）— 固定位置，夾在文案與頭像之間
-    if (c.badge) {
-      ctx.textBaseline = "middle";
-      setFont(46, "800");
-      const tw = ctx.measureText(c.badge).width;
-      const padX = 46, bh = 96, bw = tw + padX * 2, by = 1235;
-      roundRectPath(W / 2 - bw / 2, by - bh / 2, bw, bh, bh / 2);
-      ctx.fillStyle = t.accent;
-      ctx.fill();
-      ctx.fillStyle = t.bg;
-      ctx.fillText(c.badge, W / 2, by + 2);
-      ctx.textBaseline = "alphabetic";
-    }
-
-    // 頭像 + 名字（下方）
-    const ay = 1500, ar = 90;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(W / 2, ay, ar, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    if (state.avatarImg) {
-      ctx.drawImage(state.avatarImg, W / 2 - ar, ay - ar, ar * 2, ar * 2);
-    } else {
-      ctx.fillStyle = t.accent;
-      ctx.fillRect(W / 2 - ar, ay - ar, ar * 2, ar * 2);
-      ctx.fillStyle = t.bg;
-      setFont(90, "800");
-      ctx.textBaseline = "middle";
-      ctx.fillText((state.name.trim()[0] || "🎓").toUpperCase(), W / 2, ay + 4);
-      ctx.textBaseline = "alphabetic";
-    }
-    ctx.restore();
-    // 頭像描邊
-    ctx.strokeStyle = hexA("#ffffff", 0.25); ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(W / 2, ay, ar, 0, Math.PI * 2); ctx.stroke();
-
-    ctx.fillStyle = "#fff";
-    setFont(52, "700");
-    ctx.fillText(state.name.trim() || "校園大使", W / 2, ay + ar + 80);
-
-    // 頁尾
-    ctx.fillStyle = hexA("#ffffff", 0.5);
-    setFont(38, "500");
-    ctx.fillText("在 UniEmbassy 找校園大使機會 · uniembassy.tw", W / 2, H - 90);
-  }
-
-  function wrapText(text, x, y, maxW, lh) {
-    const chars = text.split("");
-    let line = "", yy = y;
-    for (const ch of chars) {
-      if (ctx.measureText(line + ch).width > maxW && line) {
-        ctx.fillText(line, x, yy); line = ch; yy += lh;
-      } else line += ch;
-    }
-    if (line) ctx.fillText(line, x, yy);
-  }
-  function hexA(hex, a) {
-    const h = hex.replace("#", "");
-    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${a})`;
-  }
-  // 圓角矩形路徑（舊 Safari 沒有 ctx.roundRect，自己畫）
-  function roundRectPath(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  // ---- 配色選擇 ----
-  const cp = document.getElementById("colorPicker");
-  THEMES.forEach((th, i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "color-opt" + (i === 0 ? " sel" : "");
-    b.style.background = th.bg;
-    b.innerHTML = `<span style="background:${th.accent}"></span>`;
-    b.title = th.name;
-    b.onclick = () => { state.theme = th; cp.querySelectorAll(".color-opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); draw(); };
-    cp.appendChild(b);
-  });
-
-  // ---- 表單事件 ----
-  const typeSel = document.getElementById("cardType");
-  const brandLabel = document.getElementById("brandLabel");
-  const cohortField = document.getElementById("cohortField");
-  function syncTypeUI() {
-    brandLabel.textContent = state.type === "event" ? "活動名稱" : "品牌 / 計畫名稱";
-    cohortField.style.display = (state.type === "review" || state.type === "event" || state.type === "scout") ? "none" : "";
-  }
-  typeSel.onchange = () => {
-    state.type = typeSel.value;
-    syncTypeUI();
-    draw();
+  const state = {
+    type: "join", brand: "", cohort: "", name: "", school: "",
+    palette: P.PALETTES[0], palettePicked: false,   // palettePicked：使用者自己挑過配色，就不再自動換
+    avatarImg: null, showAvatar: true,
   };
-  document.getElementById("brandInput").oninput = (e) => { state.brand = e.target.value; draw(); };
-  document.getElementById("cohortInput").oninput = (e) => { state.cohort = e.target.value; draw(); };
-  document.getElementById("nameInput").oninput = (e) => { state.name = e.target.value; draw(); };
+  // 使用者自己打過字的欄位，之後帶入名片資料時不要蓋掉
+  const touched = { brand: false, cohort: false, name: false, school: false };
 
-  // ---- 產圖：canvas → File（同步，保留使用者手勢，iOS navigator.share 才不會失效）----
-  function canvasToFile() {
-    const dataUrl = canvas.toDataURL("image/png");
+  // ---------- 把表單整理成要畫的資料 ----------
+  const pad = (n) => String(n).padStart(2, "0");
+  function cardData() {
+    const T = P.TYPES[state.type] || P.TYPES.join;
+    let brand = state.brand.trim().replace(/\s+/g, " ");
+    // 卡片上本來就會寫「校園大使」，名稱結尾又打一次就不重複顯示
+    if (state.type !== "event") brand = brand.replace(/\s*校園星?大使$/, "") || brand;
+    const name = state.name.trim(), school = state.school.trim();
+    const now = new Date();
+    return {
+      type: state.type, brand,
+      cohort: T.cohort ? state.cohort.trim() : "",
+      name: name || (school ? "" : "校園大使"), school,
+      year: now.getFullYear(),
+      date: `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`, // 郵戳日期＝今天
+      avatarImg: state.showAvatar ? state.avatarImg : null,
+    };
+  }
+
+  // ---------- 畫 ----------
+  // canvas 不會等字體，所以先等這張卡要用的字載好再畫。
+  // 字體太慢就先用手機內建字畫一版，等字到了會自動重畫一次。
+  let token = 0, painted = false, timer = null;
+  function render() {
+    const my = ++token, data = cardData(), pal = state.palette;
+    let done = false;
+    const paint = () => {
+      if (my !== token) return;          // 期間使用者又改了內容，這次就不畫了
+      P.draw(canvas, data, pal);
+      done = true;
+      if (!painted) { painted = true; wrap.classList.remove("loading"); }
+    };
+    P.loadFonts(data).then(paint, paint);
+    setTimeout(() => { if (!done) paint(); }, painted ? 700 : 3000);
+  }
+  // 打字時不要每個字都重畫整張（1080×1920，手機會頓）
+  function renderSoon() { clearTimeout(timer); timer = setTimeout(render, 90); }
+
+  // ---------- 配色 ----------
+  const picker = $("colorPicker");
+  function syncPicker() {
+    picker.querySelectorAll(".color-opt").forEach((b) => {
+      const on = b.dataset.key === state.palette.key;
+      b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  P.PALETTES.forEach((p) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "color-opt"; b.dataset.key = p.key;
+    b.style.background = p.bg; b.title = p.name; b.setAttribute("aria-label", "配色：" + p.name);
+    const dot = document.createElement("span"); dot.style.background = p.shape; b.appendChild(dot);
+    b.onclick = () => { state.palette = p; state.palettePicked = true; syncPicker(); render(); };
+    picker.appendChild(b);
+  });
+  // 品牌是帶進來的（網址、名片）而且使用者還沒挑過配色 → 依品牌自動配一組，不同品牌顏色不一樣
+  function autoPalette() { if (!state.palettePicked && state.brand.trim()) { state.palette = P.paletteFor(state.brand); syncPicker(); } }
+
+  // ---------- 表單 ----------
+  const typeSel = $("cardType");
+  function setField(id, key, value) { state[key] = value; $(id).value = value; }
+  function syncTypeUI() {
+    const T = P.TYPES[state.type] || P.TYPES.join;
+    const isEvent = state.type === "event";
+    $("brandLabel").textContent = isEvent ? "活動名稱" : "品牌名稱";
+    $("brandHint").textContent = isEvent ? "" : "寫品牌就好，後面會自動接「校園大使」";
+    $("brandInput").placeholder = isEvent ? "例：校園大使交流之夜" : "例：工研院、JLab、foodpanda";
+    $("cohortField").hidden = !T.cohort;
+  }
+  typeSel.onchange = () => { state.type = typeSel.value; syncTypeUI(); render(); };
+  [["brandInput", "brand"], ["cohortInput", "cohort"], ["nameInput", "name"], ["schoolInput", "school"]].forEach(([id, key]) => {
+    $(id).oninput = (e) => { state[key] = e.target.value; touched[key] = true; renderSoon(); };
+  });
+  $("avatarToggle").onchange = (e) => { state.showAvatar = e.target.checked; render(); };
+
+  // ---------- 從名片帶入 ----------
+  // 名片上的「大使經歷」可以點一下直接帶進來，不用重打
+  function yearsOf(e) { // 找出這筆經歷寫到的年份（西元或民國都認），回傳 [最晚, 最早]，用來把最近的排前面
+    const text = [e.year, e.cohort, e.programName].join(" ");
+    const years = (text.match(/20\d{2}/g) || []).map(Number);
+    // 民國 100～119 年。不用「往回看」的寫法，舊版 iPhone 看不懂會整支壞掉
+    text.replace(/(^|\D)(1[01]\d)(?=\D|$)/g, (m, _pre, n) => { years.push(Number(n) + 1911); return m; });
+    return years.length ? [Math.max(...years), Math.min(...years)] : [0, 0];
+  }
+  function applyExperience(x) {
+    setField("brandInput", "brand", x.brand);
+    setField("cohortInput", "cohort", x.cohort || "");
+    if (!P.TYPES[state.type].cohort) { state.type = "join"; typeSel.value = "join"; syncTypeUI(); }
+    autoPalette();
+    render();
+  }
+  function renderExperiences(exps) {
+    const box = $("fromProfile"), list = $("fromProfileList");
+    const seen = new Set();
+    const items = (Array.isArray(exps) ? exps : [])
+      .map((e, i) => ({ e, i, y: yearsOf(e || {}) }))
+      .sort((a, b) => b.y[0] - a.y[0] || b.y[1] - a.y[1] || a.i - b.i) // 結束年份晚的在前；一樣就比誰比較晚開始
+      .map(({ e }) => P.cleanExperience(e)).filter(Boolean)
+      .filter((x) => { const k = x.brand + "|" + x.cohort; if (seen.has(k)) return false; seen.add(k); return true; })
+      .slice(0, 8);
+    list.innerHTML = "";
+    box.hidden = !items.length;
+    items.forEach((x) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip";
+      b.textContent = x.brand + (x.cohort ? " " + x.cohort : "");
+      b.onclick = () => { touched.brand = touched.cohort = true; applyExperience(x); };
+      list.appendChild(b);
+    });
+    // 品牌還空著（不是從別頁帶品牌過來，使用者也還沒打字）→ 先幫他帶最近的一筆
+    if (items.length && !state.brand.trim() && !touched.brand) applyExperience(items[0]);
+  }
+
+  // ---------- 頭貼 ----------
+  let avatarUrl = "";
+  function loadAvatar(url) {
+    if (!url || url === avatarUrl) return;
+    avatarUrl = url;
+    const img = new Image();
+    if (!/^data:/.test(url)) img.crossOrigin = "anonymous"; // 沒有這行，照片畫進去之後整張圖就不能存檔
+    img.onload = () => { if (url !== avatarUrl) return; state.avatarImg = img; $("avatarField").hidden = false; render(); };
+    img.src = url;
+  }
+
+  // ---------- 帶入自己的名片和個人檔案（要登入才有）----------
+  let mineToken = 0;
+  async function loadMine() {
+    const my = ++mineToken;
+    let acc = null, prof = null;
+    try { acc = await DB.getMyAccount(); } catch { /* 讀不到就當作沒有，不影響做卡片 */ }
+    try { prof = await DB.getMyProfile(); } catch { /* 同上 */ }
+    if (my !== mineToken) return;
+    const name = (acc && acc.nickname) || (prof && prof.nickname) || "";
+    if (name && !touched.name) setField("nameInput", "name", name);
+    if (prof && prof.school && !touched.school) setField("schoolInput", "school", prof.school);
+    loadAvatar((acc && acc.avatar_url) || (prof && prof.avatar_url) || "");
+    renderExperiences(prof && prof.experiences);
+    render();
+  }
+
+  // ---------- 存檔、分享 ----------
+  const FILE_NAME = "UniEmbassy-大使明信片.jpg";
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // LINE／IG／FB 的內建瀏覽器不能下載檔案，iPhone 的下載會跑去「檔案」而不是相簿，這兩種都改成「長按圖片儲存」
+  const longPressSave = P.isInAppBrowser(ua) || isIOS;
+
+  function exportDataUrl() {
+    // 存成 JPG：這張圖有很多顆粒，存 PNG 會到 3MB，JPG 大概 1MB 以內
+    try { return canvas.toDataURL("image/jpeg", 0.92); }
+    catch { // 頭貼的來源不允許被存成圖片 → 拿掉頭貼重畫一次再存
+      state.avatarImg = null; $("avatarField").hidden = true;
+      P.draw(canvas, cardData(), state.palette);
+      return canvas.toDataURL("image/jpeg", 0.92);
+    }
+  }
+  function dataUrlToFile(dataUrl) {
     const bin = atob(dataUrl.split(",")[1]);
     const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new File([arr], "campus-x-分享卡.png", { type: "image/png" });
+    return new File([arr], FILE_NAME, { type: "image/jpeg" });
   }
-  function downloadCard() {
+  function download(dataUrl) {
     const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/png");
-    a.download = "campus-x-分享卡.png";
-    a.click();
-    toast("已下載！去 IG 發限動吧 🎉");
+    a.href = dataUrl; a.download = FILE_NAME;
+    document.body.appendChild(a); a.click(); a.remove();
   }
-
-  // ---- 下載 ----
-  document.getElementById("downloadBtn").onclick = downloadCard;
-
-  // ---- 手機一鍵分享（跳系統分享面板，可直接選 IG 限動）----
-  const shareBtn = document.getElementById("shareBtn");
-  if (shareBtn) {
-    shareBtn.onclick = () => {
-      const file = canvasToFile();
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: "UniEmbassy 分享卡" })
-          .catch(() => {}); // 使用者取消分享，不當錯誤
-      } else {
-        downloadCard();
-        toast("此裝置不支援直接分享，已改為下載，開 IG 發限動吧 📲");
-      }
-    };
+  // 「長按圖片儲存」的畫面
+  function openSaveSheet(dataUrl) {
+    const sheet = $("saveSheet");
+    $("saveSheetImg").src = dataUrl;
+    sheet.hidden = false;
+    document.body.style.overflow = "hidden";
+    $("saveSheetClose").focus();
   }
+  function closeSaveSheet() { $("saveSheet").hidden = true; document.body.style.overflow = ""; }
+  $("saveSheetClose").onclick = closeSaveSheet;
+  $("saveSheet").onclick = (e) => { if (e.target === e.currentTarget) closeSaveSheet(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("saveSheet").hidden) closeSaveSheet(); });
 
-  // ---- URL 參數預填（?type=scout&brand=XXX，提報上架 / 查稿頁的分享卡入口會帶）----
+  $("downloadBtn").onclick = () => {
+    const url = exportDataUrl();
+    if (longPressSave) { openSaveSheet(url); return; }
+    download(url);
+    toast("已下載！去 IG 發限動吧");
+  };
+  // 手機按分享會跳系統的分享面板，可以直接選 IG 限動。
+  // 這裡全部同步做完才呼叫 navigator.share——中間只要等一下，iPhone 就會說「不是使用者按的」而擋掉
+  $("shareBtn").onclick = () => {
+    const url = exportDataUrl();
+    const file = dataUrlToFile(url);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch((err) => {
+        if (err && err.name === "AbortError") return;   // 使用者自己關掉分享面板，不算錯
+        openSaveSheet(url);
+      });
+    } else if (longPressSave || "ontouchstart" in window) {
+      openSaveSheet(url);
+    } else {
+      download(url);
+      toast("電腦不能直接發限動，已經幫你下載圖片了");
+    }
+  };
+
+  // ---------- 啟動 ----------
+  // 別的頁面帶過來的預填：share.html?type=scout&brand=XXX（提報上架、查稿頁會帶）
   function applyUrlParams() {
     const q = new URLSearchParams(location.search);
     const type = q.get("type");
-    const validTypes = ["join", "grad", "review", "event", "scout"];
-    if (type && validTypes.includes(type)) { state.type = type; typeSel.value = type; }
+    if (type && P.TYPES[type]) { state.type = type; typeSel.value = type; }
     const brand = q.get("brand");
-    if (brand) { state.brand = brand; document.getElementById("brandInput").value = brand; }
+    if (brand) { setField("brandInput", "brand", brand.slice(0, 40)); touched.brand = true; }
     const cohort = q.get("cohort");
-    if (cohort) { state.cohort = cohort; document.getElementById("cohortInput").value = cohort; }
+    if (cohort) { setField("cohortInput", "cohort", cohort.slice(0, 16)); touched.cohort = true; }
     syncTypeUI();
+    autoPalette();
   }
 
-  // ---- 啟動：帶入個人檔案暱稱＋頭貼 ----
-  async function boot() {
-    applyUrlParams();
-    draw();
-    try {
-      const acc = await DB.getMyAccount();
-      if (acc) {
-        if (acc.nickname) { state.name = acc.nickname; document.getElementById("nameInput").value = acc.nickname; }
-        if (acc.avatar_url) {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => { state.avatarImg = img; draw(); };
-          img.src = acc.avatar_url;
-        }
-        draw();
-      }
-    } catch {}
-    document.getElementById("loginBtn").onclick = async (e) => {
-      e.preventDefault();
-      if (!DB.configured) { toast("會員系統需先設定 Supabase"); return; }
-      try { await DB.signInWithGoogle(); } catch (err) { toast(err.message || "登入失敗"); }
-    };
-    if (DB.initAuth) { DB.onAuth(() => {}); await DB.initAuth(); }
-  }
-  boot();
+  applyUrlParams();
+  syncPicker();
+  render();
+  // 等字體真的都到了再補畫一次（有些瀏覽器第一次回報「載好了」時字還沒套上）
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
+
+  $("loginBtn").onclick = async (e) => {
+    e.preventDefault();
+    if (!DB.configured) { toast("會員系統需先設定 Supabase"); return; }
+    try { await DB.signInWithGoogle(); } catch (err) { toast(err.message || "登入失敗"); }
+  };
+  $("loginHintLink").onclick = (e) => { e.preventDefault(); $("loginBtn").click(); };
+  // 登入狀態確定之後才讀名片（以前是還沒確定就讀，所以永遠讀不到）
+  let authReady = false; // 還不知道有沒有登入之前，先不要跳「登入後可以帶入」的提示
+  DB.onAuth((user) => {
+    if (authReady) $("loginHint").hidden = !!user;
+    loadMine();
+  });
+  Promise.resolve(DB.initAuth && DB.initAuth()).catch(() => {}).then(() => {
+    authReady = true;
+    $("loginHint").hidden = !DB.configured || !!(DB.getUser && DB.getUser());
+  });
 })();
