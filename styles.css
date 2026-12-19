@@ -182,7 +182,8 @@ header.nav {
 .modal-more .more-menu { left: 0; right: auto; }
 .card h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; }
 .card .brand { font-size: 13.5px; color: var(--ink-soft); margin-top: 1px; }
-.card .desc { font-size: 14px; color: var(--ink-soft); flex: 1; }
+.card .desc { font-size: 14px; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .tags { margin-top: auto; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .tag {
   font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink-soft);

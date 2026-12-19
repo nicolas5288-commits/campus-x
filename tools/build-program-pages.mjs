@@ -133,6 +133,7 @@ function pageHTML(p, slug, stories = []) {
 
   <link rel="stylesheet" href="/styles.css?v=${ASSET_VER}" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#1a1a1a" />
 ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : ""}</head>
