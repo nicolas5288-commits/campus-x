@@ -18,6 +18,7 @@
 import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { CSP_META } from "./csp.mjs";
 import { CATEGORIES, ROOT, blogManifest, checkPostFormat, escapeHtml as esc, readAllPosts, renderMarkdown } from "./blog-lib.mjs";
 import { IG_ICON, fetchAuthorProfiles, readSupabaseConfig } from "./blog-authors.mjs";
 import { fetchAuthorsByUser, fetchLiveStories, fetchProgramSlugs, storageBaseOf, submittedStoryPosts } from "./blog-stories.mjs";
@@ -74,6 +75,7 @@ function head({ title, description, url, canonical = url, noindex = false, type,
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
+${CSP_META}
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
