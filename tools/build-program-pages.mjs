@@ -22,6 +22,14 @@ const OG_IMAGE = `${SITE}/og-image.png?v=2`;
 let ASSET_VER = "1";
 const PAGES_DIR = join(ROOT, "p");
 
+// 報名連結的鎖：鎖頭卡片的 HTML 跟前台用同一份（applygate.js 是給瀏覽器的，這裡給它假的 window）
+async function loadApplyGate() {
+  const win = {};
+  new Function("window", "document", await readFile(join(ROOT, "applygate.js"), "utf8"))(win, {});
+  return win.ApplyGate;
+}
+const Gate = await loadApplyGate();
+
 // 首頁以外的公開頁（sitemap 用；順序＝重要性）
 const STATIC_PAGES = [
   { loc: "/", freq: "weekly", pri: "1.0" },
@@ -106,7 +114,8 @@ function pageHTML(p, slug, stories = []) {
       "@type": "Place",
       address: { "@type": "PostalAddress", addressLocality: p.location || "台灣", addressCountry: "TW" },
     },
-    ...(applyUrl ? { directApply: false, url: applyUrl } : {}),
+    // 報名連結要註冊後才看得到，所以這裡給的是這一頁的網址，不是官方報名頁
+    ...(applyUrl ? { directApply: false, url } : {}),
   } : null;
 
   const meta = (label, value) => `<div class="m"><span>${esc(label)}</span><b>${esc(value || "—")}</b></div>`;
@@ -177,11 +186,10 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
 
       ${benefits.length ? `<h4>大使福利</h4>\n      <div class="benefit-pills">${benefits.map((b) => `<span>${esc(b)}</span>`).join("")}</div>` : ""}
 
-      <div class="modal-actions">
-        ${applyUrl
-          ? `<a href="${esc(applyUrl)}" target="_blank" rel="noopener" class="btn">${open ? "前往報名 ↗" : "查看官方頁 ↗"}</a>`
-          : `<a href="/" class="btn">看其他計畫</a>`}
-      </div>
+      ${applyUrl
+        // 報名連結不寫進 HTML：預設是鎖頭卡片，登入後 applygate.js 才去資料庫拿連結、換成按鈕
+        ? `<div data-apply-gate data-program="${esc(p.id)}" data-key="${esc(slug)}" data-closed="${open ? "0" : "1"}">${Gate.lockedHTML({ key: slug, closed: !open })}</div>`
+        : `<div class="modal-actions"><a href="/" class="btn">看其他計畫</a></div>`}
 
       ${stories.length ? `<h4>這個計畫的大使心得</h4>
       <ul class="prog-stories">${stories.map((st) => `<li><a href="/blog/${esc(st.slug)}/">${esc(st.title)}${st.author ? `<span>文／${esc(st.author)}</span>` : ""}</a></li>`).join("")}</ul>
@@ -191,7 +199,7 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
         <code id="shareUrl">${esc(url)}</code>
         <button class="btn ghost" id="copyBtn" type="button">複製連結</button>
       </div>
-      ${p.source_url ? `<div class="source-line">資料來源：<a href="${esc(p.source_url)}" target="_blank" rel="noopener">官方頁面 ↗</a></div>` : ""}
+      ${p.source_url ? `<div class="source-line" data-source-line>資料來源：官方頁面（註冊後可開）</div>` : ""}
     </article>
 
     <div class="prog-more">
@@ -210,6 +218,12 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
     };
   </script>
   <script src="/install.js?v=${ASSET_VER}"></script>
+  <!-- 會員登入＋報名連結的鎖。沒有報名連結的頁面也要載：從首頁彈窗按 Google 登入，會跳回這一頁收登入結果 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+  <script src="/config.js?v=${ASSET_VER}"></script>
+  <script src="/db.js?v=${ASSET_VER}"></script>
+  <script src="/applygate.js?v=${ASSET_VER}"></script>
+  <script>if (window.ApplyGate) window.ApplyGate.mountPage();</script>
 </body>
 </html>
 `;
@@ -340,7 +354,12 @@ async function main() {
   console.log(`✓ sitemap.xml 共 ${STATIC_PAGES.length + blogEntries.length + seen.size} 個網址（其中文章 ${blogEntries.length} 個）`);
 }
 
-main().catch((err) => {
-  console.error("✗ 產生失敗：" + (err && err.message ? err.message : err));
-  process.exit(1);
-});
+export { pageHTML };
+
+// 直接執行才產頁；被測試 import 進去的時候不跑
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((err) => {
+    console.error("✗ 產生失敗：" + (err && err.message ? err.message : err));
+    process.exit(1);
+  });
+}

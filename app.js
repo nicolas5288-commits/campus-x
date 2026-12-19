@@ -241,11 +241,15 @@
           <tr><th>任務內容</th>${col((p) => (p.tasks || []).length ? `<ul>${p.tasks.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>` : "—")}</tr>
           <tr><th>大使福利</th>${col((p) => (p.benefits || []).length ? `<ul>${p.benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : "—")}</tr>
           <tr><th>學長姐推薦</th>${col((_p, i) => ratings[i] ? `<span class="stars">★</span> ${ratings[i]} / 5` : "尚無心得")}</tr>
-          <tr><th>報名</th>${col((p) => `<a class="btn sm" href="${p.applyUrl}" target="_blank" rel="noopener">前往報名 ↗</a>`)}</tr>
+          <tr><th>報名</th>${col((p) => applyCellHTML(p))}</tr>
         </table>
       </div>`;
     document.getElementById("cmpMask").classList.add("open");
     document.getElementById("cmpClose").onclick = closeCompare;
+    // 鎖著的格子：先關掉比較表（它會蓋住註冊視窗），再請對方註冊；登入後會直接打開那個計畫
+    document.querySelectorAll("#cmpBody [data-al-unlock]").forEach((b) => {
+      b.onclick = () => { closeCompare(); askUnlock(b.dataset.alUnlock); };
+    });
   }
   function closeCompare() { document.getElementById("cmpMask").classList.remove("open"); }
   document.getElementById("cmpMask").onclick = (e) => { if (e.target.id === "cmpMask") closeCompare(); };
@@ -270,6 +274,81 @@
     if (mf && mf.dataset.id === id) mf.innerHTML = on ? HEART_FILL + " 已收藏" : HEART_LINE + " 收藏";
     toast(on ? "已加入收藏 ♥" : "已移除收藏");
   }
+
+  // ---------- 報名連結的鎖（鎖頭卡片本身在 applygate.js）----------
+  // 沒登入：「前往報名」換成鎖頭卡片，資料來源也不給連結（很多計畫的來源就是報名頁）。
+  // 報名連結一律從 Gate.applyLinkHTML 出去，不要在別的地方自己組 href。
+  const Gate = window.ApplyGate;
+  let modalProgramId = null;   // 目前開著哪個計畫的彈窗
+  let justUnlockedId = null;   // 剛註冊解鎖的計畫：彈窗裡顯示一次「解鎖成功」
+
+  function applyCellHTML(p) {
+    const st = Gate.state();
+    if (st === "locked") return Gate.miniLockHTML(p.id);
+    if (st === "checking") return Gate.waitingHTML({ small: true });
+    return Gate.applyLinkHTML({ applyUrl: p.applyUrl, closed: !isOpen(p), small: true }) || "—";
+  }
+
+  function renderApplyZone(p) {
+    const zone = document.getElementById("applyZone");
+    if (!zone) return;
+    const st = Gate.state();
+    const closed = !isOpen(p);
+    const fresh = st === "open" && justUnlockedId === p.id;
+    const link = Gate.applyLinkHTML({ applyUrl: p.applyUrl, closed });
+    const card = st === "locked" ? Gate.lockedHTML({ key: p.slug || p.id, closed })
+      : (fresh && link ? Gate.unlockedHTML({ applyUrl: p.applyUrl, closed }) : "");
+    const first = st === "checking" ? Gate.waitingHTML() : (card ? "" : link);
+    const sourceUrl = Gate.safeUrl(p.sourceUrl);
+    zone.innerHTML = `${card}
+      <div class="modal-actions">
+        ${first}
+        <button class="btn ghost" id="modalFav" data-fav="${p.id}" data-id="${p.id}">${favSet.has(p.id) ? HEART_FILL + " 已收藏" : HEART_LINE + " 收藏"}</button>
+        <button class="btn ghost" id="modalShare">🔗 分享</button>
+      </div>
+      ${sourceUrl ? `<div class="source-line">資料來源：${st === "open"
+        ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener">官方頁面 ↗</a>`
+        : "官方頁面（註冊後可開）"}　·　查證日 2026-07-20</div>` : ""}`;
+    document.getElementById("modalFav").onclick = () => handleFav(p.id);
+    document.getElementById("modalShare").onclick = () => shareProgram(p);
+    if (st === "locked") {
+      Gate.bind(zone, {
+        programId: p.id,
+        onEmail: () => openUnlockAuth(),
+        onError: (err) => toast((err && err.message) || "Google 登入失敗，請再試一次"),
+      });
+    }
+  }
+
+  function openUnlockAuth() {
+    openAuth("signup", "", "免費註冊，報名連結馬上解鎖。已經有帳號就切到「登入」。");
+  }
+  // 從比較表、或網址帶 ?unlock=1 進來：記住要解鎖哪個計畫，再打開註冊視窗
+  function askUnlock(id) {
+    Gate.remember(id);
+    openUnlockAuth();
+  }
+
+  // 登入狀態變了：剛註冊解鎖的 → 直接打開那個計畫；其他情況把開著的彈窗和比較表重畫
+  Gate.onChange(() => {
+    const modalOpen = document.getElementById("modalMask").classList.contains("open");
+    if (Gate.state() === "open" && window.DB.getUser()) {
+      const want = Gate.takeIntent();
+      const hit = want && livePrograms.find((x) => x.id === want);
+      if (hit) {
+        justUnlockedId = hit.id;
+        closeAuth();
+        closeCompare();
+        if (modalOpen && modalProgramId === hit.id) renderApplyZone(hit);
+        else openModal(hit.id);
+        toast("報名連結解鎖了 🔓");
+        return;
+      }
+    }
+    const cur = modalOpen && livePrograms.find((x) => x.id === modalProgramId);
+    if (cur) renderApplyZone(cur);
+    if (document.getElementById("cmpMask").classList.contains("open")) openCompare();
+  });
 
   // ---------- 詳情 modal ----------
   function openModal(id) {
@@ -304,12 +383,7 @@
       <h4>大使福利</h4>
       <div class="benefit-pills">${(p.benefits || []).length ? p.benefits.map((b) => `<span>${b}</span>`).join("") : '<span style="background:var(--accent-soft);color:var(--ink-soft);">詳見官方頁</span>'}</div>
 
-      <div class="modal-actions">
-        <a href="${p.applyUrl}" target="_blank" rel="noopener" class="btn">${!isOpen(p) ? "查看官方頁 ↗" : "前往報名 ↗"}</a>
-        <button class="btn ghost" id="modalFav" data-fav="${p.id}" data-id="${p.id}">${favSet.has(p.id) ? HEART_FILL + " 已收藏" : HEART_LINE + " 收藏"}</button>
-        <button class="btn ghost" id="modalShare">🔗 分享</button>
-      </div>
-      ${p.sourceUrl ? `<div class="source-line">資料來源：<a href="${p.sourceUrl}" target="_blank" rel="noopener">官方頁面 ↗</a>　·　查證日 2026-07-20</div>` : ""}
+      <div id="applyZone"></div>
 
       <div class="reviews-block">
         <div class="reviews-head">
@@ -329,8 +403,8 @@
     // 網址列同步成專屬頁網址 → 直接複製網址列也是對的連結；重新整理會落到獨立頁（內容一致）
     try { history.replaceState({ p: p.id }, "", `/p/${encodeURIComponent(p.slug || p.id)}/`); } catch {}
     document.getElementById("modalClose").onclick = closeModal;
-    document.getElementById("modalFav").onclick = () => handleFav(p.id);
-    document.getElementById("modalShare").onclick = () => shareProgram(p);
+    modalProgramId = p.id;
+    renderApplyZone(p);
     document.getElementById("shareExpBtn").onclick = () => openReview(p);
     bindMoreMenus(body);
 
@@ -486,6 +560,8 @@
   };
   function closeModal() {
     document.getElementById("modalMask").classList.remove("open");
+    modalProgramId = null;
+    justUnlockedId = null;
     // 關閉還原成首頁網址（開窗時改過網址列）
     if (location.pathname.startsWith("/p/")) {
       try { history.replaceState({}, "", "/"); } catch {}
@@ -535,12 +611,14 @@
 
   // ---------- Auth Modal ----------
   let authMode = "login";
+  let authSubOverride = "";   // 有給的話，標題下面那行說明改用這句（切換登入／註冊也不變，關掉才清）
   const authMask = document.getElementById("authMask");
-  function openAuth(mode = "login", note = "") {
+  function openAuth(mode = "login", note = "", sub = "") {
     if (!window.DB.configured) {
       toast("會員系統需要先設定 Supabase（見 config.js）🔑");
       return;
     }
+    authSubOverride = sub;
     setAuthMode(mode);
     document.getElementById("authErr").textContent = "";
     document.getElementById("authNote").textContent = note;
@@ -552,8 +630,8 @@
     document.querySelectorAll(".auth-tab").forEach((t) =>
       t.classList.toggle("active", t.dataset.mode === mode));
     document.getElementById("authTitle").textContent = mode === "login" ? "歡迎回來" : "建立帳號";
-    document.getElementById("authSub").textContent =
-      mode === "login" ? "登入後可收藏計畫、分享心得。" : "註冊後即可收藏你有興趣的計畫。";
+    document.getElementById("authSub").textContent = authSubOverride ||
+      (mode === "login" ? "登入後可收藏計畫、分享心得。" : "註冊後即可收藏你有興趣的計畫。");
     document.getElementById("authSubmit").textContent = mode === "login" ? "登入" : "註冊";
   }
   document.querySelectorAll(".auth-tab").forEach((t) => {
@@ -925,6 +1003,11 @@
     // Auth：狀態變化時重載收藏（nav 由 authui.js 處理）
     window.DB.onAuth(() => { refreshFavs(); });
     await window.DB.initAuth();
+
+    // 計畫獨立頁的鎖頭按鈕會帶 ?p=…&unlock=1 過來：還沒登入就直接跳出註冊視窗
+    if (target && params.get("unlock") === "1" && Gate.state() === "locked") {
+      setTimeout(() => askUnlock(target.id), 500);
+    }
 
     // 若本機模式，onAuth 已用 null 觸發一次 refreshFavs；確保至少 render 一次
     if (!window.DB.configured) await refreshFavs();

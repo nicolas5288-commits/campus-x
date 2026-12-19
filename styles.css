@@ -1065,3 +1065,68 @@ footer { border-top: 1px solid var(--line); padding: 38px 0; margin-top: 40px; }
 /* 計畫詳情「學長姐怎麼說」底下：導去寫完整的心得文章 */
 .rev-story-link { display: block; margin-top: 14px; font-size: 13.5px; font-weight: 700; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .rev-story-link:hover { color: var(--ink); }
+
+/* ---- 報名連結的鎖（v61）：沒登入時，「前往報名」換成這張鎖頭卡片（HTML 在 applygate.js） ---- */
+.apply-lock {
+  display: flex; align-items: center; gap: 18px; margin-top: 24px; padding: 18px 20px;
+  background: var(--crayon-yellow-soft); border: 2px solid var(--ink); border-radius: 16px;
+  box-shadow: 3px 4px 0 rgba(26,26,26,.9); transition: background .3s;
+}
+.apply-lock + .modal-actions { margin-top: 16px; }
+.al-ico {
+  flex: none; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;
+  background: #fff; border: 2px solid var(--ink); box-shadow: 2px 3px 0 rgba(26,26,26,.85);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; transform: rotate(-5deg);
+}
+.al-ico svg { width: 46px; height: 46px; overflow: visible; }
+.al-lock-body { fill: var(--crayon-yellow); transition: fill .3s; }
+.al-shackle { transform-box: fill-box; transform-origin: 0% 100%; }
+.al-spark { opacity: 0; }
+.al-body { flex: 1; min-width: 0; }
+.al-title { display: block; font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.4; }
+.al-sub { margin-top: 2px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.6; }
+.al-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; }
+.btn.al-google {
+  gap: 8px; white-space: nowrap; background: #fff; color: var(--ink); border: 2px solid var(--ink);
+  box-shadow: 2px 3px 0 rgba(26,26,26,.85);
+}
+.btn.al-google:hover { opacity: 1; transform: translate(-1px, -2px); box-shadow: 3px 5px 0 rgba(26,26,26,.85); }
+.al-email { font-size: 13.5px; font-weight: 700; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.al-email:hover { color: var(--ink); }
+.al-hint { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: #7a5a00; }
+.al-hint a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* 滑過去鎖頭晃一下 */
+.apply-lock:not(.is-open):hover .al-ico { animation: alShake .45s ease; }
+@keyframes alShake { 0%, 100% { transform: rotate(-5deg); } 25% { transform: rotate(-11deg); } 50% { transform: rotate(1deg); } 75% { transform: rotate(-8deg); } }
+/* 剛解鎖：卡片變綠、鎖勾彈開、旁邊冒三條線 */
+.apply-lock.is-open { background: var(--crayon-green-soft); }
+.apply-lock.is-open .al-lock-body { fill: var(--crayon-green); }
+.apply-lock.is-open .al-ico { animation: alPop .6s ease .1s; }
+.apply-lock.is-open .al-shackle { animation: alOpen .55s cubic-bezier(.3, 1.6, .5, 1) .3s both; }
+.apply-lock.is-open .al-spark { animation: alSpark .35s ease .7s both; }
+@keyframes alPop { 0%, 100% { transform: rotate(-5deg); } 35% { transform: rotate(-12deg) scale(1.08); } 65% { transform: rotate(3deg) scale(1.08); } }
+@keyframes alOpen { from { transform: none; } to { transform: rotate(-26deg) translateY(-1px); } }
+@keyframes alSpark { from { opacity: 0; } to { opacity: 1; } }
+/* 按鈕裡的小鎖頭、讀取中的佔位 */
+.al-mini-ico { width: 15px; height: 15px; flex: none; }
+.btn.al-mini { gap: 5px; white-space: nowrap; }
+.btn.al-wait { color: var(--ink-soft); cursor: default; }
+.btn.al-wait:hover { background: transparent; transform: none; }
+@media (max-width: 620px) {
+  /* 手機：鎖頭和標題一排，按鈕獨立一排、撐滿寬度（不然按鈕的字會斷成兩行） */
+  .apply-lock { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 14px; padding: 16px; }
+  .al-body { display: contents; }
+  .al-ico { grid-row: 1 / span 2; width: 54px; height: 54px; }
+  .al-ico svg { width: 36px; height: 36px; }
+  .al-title { align-self: end; }
+  .al-sub { align-self: start; margin-top: 0; }
+  .al-actions { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 14px; }
+  .al-actions .btn { justify-content: center; }
+  .al-email { text-align: center; }
+  .al-hint { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apply-lock .al-ico, .apply-lock.is-open .al-ico { animation: none; }
+  .apply-lock.is-open .al-shackle { animation: none; transform: rotate(-26deg) translateY(-1px); }
+  .apply-lock.is-open .al-spark { animation: none; opacity: 1; }
+}
