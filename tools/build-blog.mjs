@@ -92,6 +92,7 @@ ${extra}  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="/styles.css?v=${ver}" />
   <link rel="stylesheet" href="/blog.css?v=${ver}" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#1a1a1a" />
   <script type="application/ld+json">

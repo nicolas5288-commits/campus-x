@@ -2,7 +2,7 @@
 (function () {
   // 註冊 service worker（可安裝的前提之一）
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
   }
 
   // Chrome / Edge / Android 會丟這個事件，抓起來之後可一鍵安裝
