@@ -11,9 +11,9 @@ const read = (f) => readFile(path.join(ROOT, f), "utf8");
 const Safe = createRequire(import.meta.url)(path.join(ROOT, "safe.js"));
 
 // 會把資料庫內容組成 HTML 的檔案
-const FILES = ["app.js", "about.js", "events.js", "member.js", "network.js", "wish.js", "admin.html"];
+const FILES = ["app.js", "about.js", "events.js", "member.js", "network.js", "wish.js", "admin.js"];
 // 有用到 Safe 的頁面 → 要載的主程式
-const PAGES = { "index.html": "app.js", "events.html": "events.js", "member.html": "member.js", "network.html": "network.js", "admin.html": null };
+const PAGES = { "index.html": "app.js", "events.html": "events.js", "member.html": "member.js", "network.html": "network.js", "admin.html": "admin.js" };
 
 test("文字過濾：引號、角括號、& 都會被換掉，塞進屬性也關不掉引號", () => {
   const out = Safe.esc(`x" onmouseover="alert(1)' <img src=x> & \``);
@@ -84,12 +84,12 @@ test("有用到 Safe 的頁面都有載 safe.js，而且排在主程式前面", 
     const html = await read(page);
     const at = html.search(/<script src="safe\.js\?v=\d+"><\/script>/);
     assert.ok(at > 0, `${page} 沒載 safe.js`);
-    if (main) assert.ok(at < html.indexOf(`<script src="${main}?v=`), `${page} 的 safe.js 要排在 ${main} 前面`);
-    else assert.ok(at < html.indexOf("Safe.href("), `${page} 的 safe.js 要排在用到它的程式前面`);
+    const mainAt = html.indexOf(`<script src="${main}?v=`);
+    assert.ok(mainAt > 0 && at < mainAt, `${page} 的 safe.js 要排在 ${main} 前面`);
   }
   for (const f of FILES) {
     if (!/\bSafe\./.test(await read(f))) continue;
-    const page = f === "admin.html" ? f : Object.keys(PAGES).find((p) => PAGES[p] === f);
+    const page = Object.keys(PAGES).find((p) => PAGES[p] === f);
     assert.ok(page, `${f} 用了 Safe，但沒有對應的頁面載 safe.js`);
   }
 });

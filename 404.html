@@ -2,19 +2,12 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://xjoggvwngsvowjnwwrnc.supabase.co wss://xjoggvwngsvowjnwwrnc.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>找不到頁面 · UniEmbassy</title>
   <meta name="robots" content="noindex" />
-  <link rel="stylesheet" href="/styles.css?v=62" />
-  <script>
-    // 計畫獨立頁 /p/<代稱>/ 是由 GitHub Action 定時產生的靜態檔。
-    // 剛上架、Action 還沒跑到的空窗期，連結會落到這裡 —— 轉回首頁用深連結開詳情，
-    // 讓廠商拿到手的連結「當下就能用」，等 Action 跑完再自動變成真正的獨立頁。
-    (function () {
-      var m = location.pathname.match(/^\/p\/([A-Za-z0-9-]+)\/?$/);
-      if (m) location.replace("/?p=" + encodeURIComponent(m[1]));
-    })();
-  </script>
+  <link rel="stylesheet" href="/styles.css?v=63" />
+  <script src="/notfound.js?v=63"></script>
 </head>
 <body>
   <header class="nav">

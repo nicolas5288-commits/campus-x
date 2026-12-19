@@ -135,7 +135,7 @@ test("LINE／IG／FB 的內建瀏覽器認得出來", () => {
   assert.equal(gate.inAppBrowser(iphone + " [FBAN/FBIOS;FBAV/460.0]"), true);
 });
 
-test("計畫獨立頁的 HTML 裡沒有報名連結，也沒有資料來源連結", () => {
+test("計畫獨立頁的 HTML 裡沒有報名連結，也沒有資料來源連結", async () => {
   const html = pageHTML(program(), "demo-2026");
   assert.ok(!html.includes(APPLY), "報名連結不能出現在頁面原始碼");
   assert.ok(!html.includes("forms.gle"), "連網域都不該出現");
@@ -147,7 +147,9 @@ test("計畫獨立頁的 HTML 裡沒有報名連結，也沒有資料來源連�
   assert.match(html, /"url": "https:\/\/uniembassy\.tw\/p\/demo-2026\/"/);
   // 登入後要能把鎖換成按鈕：會員系統和鎖的程式都要載
   for (const file of ["supabase.js", "/config.js", "/db.js", "/applygate.js"]) assert.ok(html.includes(file), `少載了 ${file}`);
-  assert.match(html, /ApplyGate\.mountPage\(\)/);
+  // 啟動的那一行為了 CSP 搬到 ppage.js（網頁裡不能直接寫程式），要排在 applygate.js 後面
+  assert.ok(html.indexOf("/ppage.js") > html.indexOf("/applygate.js"), "ppage.js 要排在 applygate.js 後面");
+  assert.match(await read("ppage.js"), /ApplyGate\.mountPage\(\)/);
 });
 
 test("已截止的計畫，鎖頭卡片寫的是官方頁；沒有報名連結的計畫不放鎖", () => {
