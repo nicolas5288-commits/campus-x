@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>審核後台 · UniEmbassy</title>
-  <link rel="stylesheet" href="styles.css?v=61" />
+  <link rel="stylesheet" href="styles.css?v=62" />
 </head>
 <body>
   <header class="nav">
@@ -149,10 +149,11 @@
   <div class="toast" id="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-  <script src="config.js?v=61"></script>
-  <script src="data.js?v=61"></script>
-  <script src="db.js?v=61"></script>
-  <script src="carousel.js?v=61"></script>
+  <script src="config.js?v=62"></script>
+  <script src="data.js?v=62"></script>
+  <script src="safe.js?v=62"></script>
+  <script src="db.js?v=62"></script>
+  <script src="carousel.js?v=62"></script>
   <script>
   (function () {
     const DB = window.DB;
@@ -167,7 +168,8 @@
       const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 2200);
     }
-    function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+    // 引號也要跳脫：這支的結果會放進 href="…"、data-x="…" 這類屬性裡
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c])); }
     function stars(n) { n = n || 0; return "★".repeat(n) + "☆".repeat(5 - n); }
     // 相對天數：「今天」「3 天前」——名片修改標記用
     function relDays(ts) {
@@ -194,10 +196,10 @@
 
     // ---- 投稿佇列 ----
     function programCard(p) {
-      return `<div class="queue-card" data-id="${p.id}">
+      return `<div class="queue-card" data-id="${esc(p.id)}">
         ${p.submittedBy ? `<span class="rev-type-badge" style="background:#fff6d9;color:#7a5a00;border:1px solid #ffe28a;">🙋 學生提報${p.submitterName ? "・" + esc(p.submitterName) : ""}</span>` : ""}
         <div style="display:flex;gap:12px;align-items:start;margin-top:${p.submittedBy ? "8px" : "0"};">
-          <div class="card-emoji">${p.emoji || "📌"}</div>
+          <div class="card-emoji">${esc(p.emoji || "📌")}</div>
           <div style="flex:1;">
             <h3>${esc(p.title)}</h3>
             <div class="q-brand">${esc(p.brand)}</div>
@@ -212,22 +214,22 @@
         <div class="q-section"><b>簡介</b><div>${esc(p.summary)}</div></div>
         ${p.tasks && p.tasks.length ? `<div class="q-section"><b>任務</b><div>${p.tasks.map(esc).join("、")}</div></div>` : ""}
         ${p.benefits && p.benefits.length ? `<div class="q-section"><b>福利</b><div>${p.benefits.map(esc).join("、")}</div></div>` : ""}
-        ${p.sourceUrl ? `<div class="q-section"><b>來源</b><div><a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener">${esc(p.sourceUrl)}</a></div></div>` : ""}
-        <div class="q-section"><b>報名連結</b><div>${p.applyUrl ? `<a href="${esc(p.applyUrl)}" target="_blank" rel="noopener">${esc(p.applyUrl)}</a>` : "—"}</div></div>
+        ${p.sourceUrl ? `<div class="q-section"><b>來源</b><div><a href="${Safe.href(p.sourceUrl)}" target="_blank" rel="noopener">${esc(p.sourceUrl)}</a></div></div>` : ""}
+        <div class="q-section"><b>報名連結</b><div>${p.applyUrl ? `<a href="${Safe.href(p.applyUrl)}" target="_blank" rel="noopener">${esc(p.applyUrl)}</a>` : "—"}</div></div>
         <div class="ig-kit">
           <div class="ig-kit-head"><b>📸 IG 輪播素材</b><span>投稿進來自動排好；資料用「補完 / 編輯」改過會跟著更新</span></div>
-          <div class="ig-thumbs" data-igthumbs="${p.id}"><span class="ig-loading">排版中…</span></div>
+          <div class="ig-thumbs" data-igthumbs="${esc(p.id)}"><span class="ig-loading">排版中…</span></div>
           <div class="ig-kit-actions">
-            <button class="btn ghost sm" data-igopen="${p.id}">🔍 預覽圖片＋文案</button>
-            <button class="btn ghost sm" data-igzip="${p.id}">⬇️ 下載全部圖片</button>
-            <button class="btn ghost sm" data-igcap="${p.id}">📋 複製 IG 文案</button>
+            <button class="btn ghost sm" data-igopen="${esc(p.id)}">🔍 預覽圖片＋文案</button>
+            <button class="btn ghost sm" data-igzip="${esc(p.id)}">⬇️ 下載全部圖片</button>
+            <button class="btn ghost sm" data-igcap="${esc(p.id)}">📋 複製 IG 文案</button>
           </div>
         </div>
         <div class="q-actions">
-          <button class="btn" data-editp="${p.id}" style="background:#fff;color:var(--ink);border-color:var(--line-strong);">✏️ 補完 / 編輯</button>
-          <button class="btn approve" data-approve="${p.id}">✓ 通過上架</button>
-          <button class="btn reject" data-reject="${p.id}">✕ 退回</button>
-          <button class="btn danger" data-delp="${p.id}">🗑️ 永久刪除</button>
+          <button class="btn" data-editp="${esc(p.id)}" style="background:#fff;color:var(--ink);border-color:var(--line-strong);">✏️ 補完 / 編輯</button>
+          <button class="btn approve" data-approve="${esc(p.id)}">✓ 通過上架</button>
+          <button class="btn reject" data-reject="${esc(p.id)}">✕ 退回</button>
+          <button class="btn danger" data-delp="${esc(p.id)}">🗑️ 永久刪除</button>
         </div>
       </div>`;
     }
@@ -241,7 +243,7 @@
         : [["實際任務量", r.workload], ["收穫", r.gains], ["給學弟妹的建議", r.advice]];
       const body = rows.filter(([, v]) => v).map(([k, v]) =>
         `<div class="q-section"><b>${k}</b><div>${esc(v)}</div></div>`).join("");
-      return `<div class="queue-card" data-id="${r.id}">
+      return `<div class="queue-card" data-id="${esc(r.id)}">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <span class="rev-type-badge">${typeLabel}</span>
           <span class="stars">${stars(r.rating)}</span>
@@ -251,9 +253,9 @@
         ${body}
         ${r.extra ? `<div class="q-section"><b>補充</b><div>${esc(r.extra)}</div></div>` : ""}
         <div class="q-actions">
-          <button class="btn approve" data-rapprove="${r.id}">✓ 通過上架</button>
-          <button class="btn reject" data-rreject="${r.id}">✕ 退回</button>
-          <button class="btn danger" data-delr="${r.id}">🗑️ 永久刪除</button>
+          <button class="btn approve" data-rapprove="${esc(r.id)}">✓ 通過上架</button>
+          <button class="btn reject" data-rreject="${esc(r.id)}">✕ 退回</button>
+          <button class="btn danger" data-delr="${esc(r.id)}">🗑️ 永久刪除</button>
         </div>
       </div>`;
     }
@@ -338,7 +340,7 @@
         const f = window.noteFieldOf(n.field);
         // 「目前」取審核當下的計畫現值（不是提交當下）→ 建議過時一眼看得出
         const cur = window.noteFieldValue(n.programs, n.field);
-        return `<div class="queue-card" data-id="${n.id}">
+        return `<div class="queue-card" data-id="${esc(n.id)}">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span class="rev-type-badge">🧩 格子補充：${esc(f.label)}</span>
           </div>
@@ -349,14 +351,14 @@
             <div class="note-diff-col suggest"><b>建議</b><div>${noteValHTML(n.field, n.suggest)}</div></div>
           </div>
           <div class="q-actions">
-            <button class="btn" data-applynote="${n.id}" data-pid="${esc(n.program_id)}" data-nf="${esc(n.field)}" style="background:#0f8a5f;color:#fff;">✓ 採用並更新計畫</button>
-            <button class="btn reject" data-notereject="${n.id}">✕ 退回</button>
+            <button class="btn" data-applynote="${esc(n.id)}" data-pid="${esc(n.program_id)}" data-nf="${esc(n.field)}" style="background:#0f8a5f;color:#fff;">✓ 採用並更新計畫</button>
+            <button class="btn reject" data-notereject="${esc(n.id)}">✕ 退回</button>
             <button class="btn ghost" data-editnote="${esc(n.program_id)}">✏️ 編輯此計畫</button>
           </div>
         </div>`;
       }
       // 舊制自由文字回報，維持原樣
-      return `<div class="queue-card" data-id="${n.id}">
+      return `<div class="queue-card" data-id="${esc(n.id)}">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <span class="rev-type-badge">${esc(n.type)}</span>
         </div>
@@ -364,8 +366,8 @@
         <div class="q-section"><b>回報內容</b><div>${esc(n.content)}</div></div>
         <div class="q-actions">
           <button class="btn approve" data-editnote="${esc(n.program_id)}">✏️ 編輯此計畫</button>
-          <button class="btn" data-noteok="${n.id}" style="background:#0f8a5f;color:#fff;">✓ 已處理</button>
-          <button class="btn reject" data-notereject="${n.id}">✕ 退回</button>
+          <button class="btn" data-noteok="${esc(n.id)}" style="background:#0f8a5f;color:#fff;">✓ 已處理</button>
+          <button class="btn reject" data-notereject="${esc(n.id)}">✕ 退回</button>
         </div>
       </div>`;
     }
@@ -558,9 +560,9 @@
     // ---- 名片卡 ----
     function profileCard(p) {
       const avatarHtml = p.avatar_url
-        ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
-        : (p.avatar || "👤");
-      return `<div class="queue-card" data-id="${p.id}">
+        ? `<img src="${Safe.src(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
+        : esc(p.avatar || "👤");
+      return `<div class="queue-card" data-id="${esc(p.id)}">
         <div style="display:flex;gap:12px;align-items:center;">
           <div class="pc-avatar" style="overflow:hidden;">${avatarHtml}</div>
           <div style="flex:1;"><h3>${esc(p.nickname)}</h3><div class="q-brand">${esc(p.school || "")} ${esc(p.grade || "")}</div></div>
@@ -570,9 +572,9 @@
         ${(p.experiences && p.experiences.length) ? `<div class="q-section"><b>經歷</b><div>${p.experiences.map(e => esc(e.programName) + (e.cohort ? "（" + esc(e.cohort) + "）" : "")).join("、")}</div></div>` : ""}
         <div class="q-section"><b>IG</b><div>${p.igUrl ? esc(p.igUrl) + (p.contactOpen ? "（開放聯繫）" : "（未開放）") : "未填"}</div></div>
         <div class="q-actions">
-          <button class="btn approve" data-napprove="${p.id}">✓ 通過上架</button>
-          <button class="btn reject" data-nreject="${p.id}">✕ 退回</button>
-          <button class="btn danger" data-delprof="${p.id}">🗑️ 永久刪除</button>
+          <button class="btn approve" data-napprove="${esc(p.id)}">✓ 通過上架</button>
+          <button class="btn reject" data-nreject="${esc(p.id)}">✕ 退回</button>
+          <button class="btn danger" data-delprof="${esc(p.id)}">🗑️ 永久刪除</button>
         </div>
       </div>`;
     }
@@ -632,13 +634,13 @@
     }
     function liveProfileCard(p) {
       const avatarHtml = p.avatar_url
-        ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
-        : (p.avatar || "👤");
+        ? `<img src="${Safe.src(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
+        : esc(p.avatar || "👤");
       // 上架後本人改過的名片標一下（改動直接生效不重審，所以這裡供抽查；不當內容可下架）
       const edited = p.edited_at
         ? `<span class="rev-type-badge" style="background:#fff6d9;color:#7a5a00;border:1px solid #ffe28a;">✏️ ${relDays(p.edited_at)}修改過</span>`
         : "";
-      return `<div class="queue-card" data-id="${p.id}">
+      return `<div class="queue-card" data-id="${esc(p.id)}">
         ${edited}
         <div style="display:flex;gap:12px;align-items:center;margin-top:${edited ? "8px" : "0"};">
           <div class="pc-avatar" style="overflow:hidden;">${avatarHtml}</div>
@@ -647,7 +649,7 @@
         <div class="q-section"><b>介紹</b><div>${esc(p.headline || "")}</div></div>
         ${(p.skills && p.skills.length) ? `<div class="q-section"><b>專長</b><div>${p.skills.map(esc).join("、")}</div></div>` : ""}
         <div class="q-actions">
-          <button class="btn reject" data-remove="${p.id}">⬇️ 下架這張名片</button>
+          <button class="btn reject" data-remove="${esc(p.id)}">⬇️ 下架這張名片</button>
         </div>
       </div>`;
     }
@@ -663,16 +665,16 @@
         ? `<div class="q-brand">被檢舉名片：<b>${esc(p.nickname)}</b>｜${esc(p.school || "")}　<span class="tag">${p.status === "live" ? "上架中" : esc(p.status)}</span></div>
            <div class="q-section"><b>名片介紹</b><div>${esc(p.headline || "")}</div></div>`
         : `<div class="q-brand">被檢舉名片：（已不存在）</div>`;
-      return `<div class="queue-card" data-id="${r.id}">
+      return `<div class="queue-card" data-id="${esc(r.id)}">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <span class="rev-type-badge">🚩 ${esc(r.reason)}</span>
         </div>
         ${target}
         ${r.content ? `<div class="q-section"><b>檢舉補充</b><div>${esc(r.content)}</div></div>` : ""}
         <div class="q-actions">
-          ${p && p.status === "live" ? `<button class="btn reject" data-rmreport="${r.id}" data-pid="${esc(p.id)}">⬇️ 下架該名片＋結案</button>` : ""}
-          <button class="btn approve" data-rresolve="${r.id}">✓ 結案（不下架）</button>
-          <button class="btn ghost sm" data-rdismiss="${r.id}">駁回檢舉</button>
+          ${p && p.status === "live" ? `<button class="btn reject" data-rmreport="${esc(r.id)}" data-pid="${esc(p.id)}">⬇️ 下架該名片＋結案</button>` : ""}
+          <button class="btn approve" data-rresolve="${esc(r.id)}">✓ 結案（不下架）</button>
+          <button class="btn ghost sm" data-rdismiss="${esc(r.id)}">駁回檢舉</button>
         </div>
       </div>`;
     }
@@ -733,7 +735,7 @@
     // ---- 活動卡 ----
     function eventCard(e) {
       const host = e.hostName || (e.hostId === "me" ? "你（本機）" : "會員");
-      return `<div class="queue-card" data-id="${e.id}">
+      return `<div class="queue-card" data-id="${esc(e.id)}">
         <span class="rev-type-badge">${esc(e.type)}</span>
         <h3 style="margin-top:8px;">${esc(e.title)}</h3>
         <div class="q-brand">發起人：${esc(host)}</div>
@@ -745,11 +747,11 @@
           <span class="tag">💰 ${esc(e.fee || "免費")}</span>
         </div>
         <div class="q-section"><b>說明</b><div>${esc(e.description || "")}</div></div>
-        ${e.signupUrl ? `<div class="q-section"><b>報名連結</b><div><a href="${esc(e.signupUrl)}" target="_blank" rel="noopener">${esc(e.signupUrl)}</a></div></div>` : ""}
+        ${e.signupUrl ? `<div class="q-section"><b>報名連結</b><div><a href="${Safe.href(e.signupUrl)}" target="_blank" rel="noopener">${esc(e.signupUrl)}</a></div></div>` : ""}
         <div class="q-actions">
-          <button class="btn approve" data-eapprove="${e.id}">✓ 通過上架</button>
-          <button class="btn reject" data-ereject="${e.id}">✕ 退回</button>
-          <button class="btn danger" data-dele="${e.id}">🗑️ 永久刪除</button>
+          <button class="btn approve" data-eapprove="${esc(e.id)}">✓ 通過上架</button>
+          <button class="btn reject" data-ereject="${esc(e.id)}">✕ 退回</button>
+          <button class="btn danger" data-dele="${esc(e.id)}">🗑️ 永久刪除</button>
         </div>
       </div>`;
     }
@@ -833,9 +835,9 @@
       } catch (err) { sub.innerHTML = `<div class="admin-empty">載入失敗：${esc(err.message)}</div>`; }
     }
     function liveProgramCard(p) {
-      return `<div class="queue-card" data-id="${p.id}">
+      return `<div class="queue-card" data-id="${esc(p.id)}">
         <div style="display:flex;gap:12px;align-items:start;">
-          <div class="card-emoji">${p.emoji || "📌"}</div>
+          <div class="card-emoji">${esc(p.emoji || "📌")}</div>
           <div style="flex:1;">
             <h3>${esc(p.title)}</h3>
             <div class="q-brand">${esc(p.brand)}</div>
@@ -848,10 +850,10 @@
           ${p.deadline ? `<span class="tag">截止 ${esc(p.deadline)}</span>` : ""}
         </div>
         <div class="q-actions">
-          <button class="btn" data-editp="${p.id}" style="background:#fff;color:var(--ink);border-color:var(--line-strong);">✏️ 編輯</button>
-          <button class="btn ghost" data-igopen="${p.id}">📸 IG 素材</button>
-          <button class="btn reject" data-unpub="${p.id}">⬇️ 下架</button>
-          <button class="btn danger" data-dellive="${p.id}">🗑️ 永久刪除</button>
+          <button class="btn" data-editp="${esc(p.id)}" style="background:#fff;color:var(--ink);border-color:var(--line-strong);">✏️ 編輯</button>
+          <button class="btn ghost" data-igopen="${esc(p.id)}">📸 IG 素材</button>
+          <button class="btn reject" data-unpub="${esc(p.id)}">⬇️ 下架</button>
+          <button class="btn danger" data-dellive="${esc(p.id)}">🗑️ 永久刪除</button>
         </div>
       </div>`;
     }
@@ -925,7 +927,7 @@
         if (!p) continue;
         try {
           const kit = await igKit(p);
-          el.innerHTML = kit.urls.map((u, i) => `<img src="${u}" alt="第 ${i + 1} 張" data-igopen="${p.id}" data-igidx="${i}" />`).join("");
+          el.innerHTML = kit.urls.map((u, i) => `<img src="${u}" alt="第 ${i + 1} 張" data-igopen="${esc(p.id)}" data-igidx="${i}" />`).join("");
         } catch (e) {
           el.innerHTML = `<span class="ig-loading">排版失敗：${esc(e.message)}</span>`;
         }
@@ -1410,6 +1412,6 @@
     boot();
   })();
   </script>
-  <script src="nav.js?v=61"></script>
+  <script src="nav.js?v=62"></script>
 </body>
 </html>

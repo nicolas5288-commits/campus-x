@@ -73,17 +73,17 @@
   function moreMenuHTML(p) {
     const admin = window.DB.isAdmin && window.DB.isAdmin();
     const adminItems = admin
-      ? `<button type="button" data-editp="${p.id}">✏️ 編輯計畫</button>
-         <button type="button" data-togglerec="${p.id}">${p.recruiting === false ? "🟢 標為招募中" : "🔴 標為已截止"}</button>`
+      ? `<button type="button" data-editp="${escapeHtml(p.id)}">✏️ 編輯計畫</button>
+         <button type="button" data-togglerec="${escapeHtml(p.id)}">${p.recruiting === false ? "🟢 標為招募中" : "🔴 標為已截止"}</button>`
       : "";
     // 選單項目先放在 <template> 裡，按 ⋯ 才放進選單：
     // 不然每張卡片都藏著一份「補充 / 回報資訊」，頁面文字會多出一堆看不到的重複字
     return `<div class="more-wrap">
-        <button class="more-btn" type="button" data-more="${p.id}" title="更多" aria-label="更多">${MORE_ICON}</button>
+        <button class="more-btn" type="button" data-more="${escapeHtml(p.id)}" title="更多" aria-label="更多">${MORE_ICON}</button>
         <div class="more-menu"></div>
         <template>
           ${adminItems}
-          <button type="button" data-notep="${p.id}">📝 補充 / 回報資訊</button>
+          <button type="button" data-notep="${escapeHtml(p.id)}">📝 補充 / 回報資訊</button>
         </template>
       </div>`;
   }
@@ -125,12 +125,12 @@
       ? '<span class="tag paid">有薪</span>'
       : '<span class="tag unpaid">無薪</span>';
     return `
-      <div class="card" data-id="${p.id}">
+      <div class="card" data-id="${escapeHtml(p.id)}">
         <div class="card-top">
-          <div class="card-emoji">${p.emoji}</div>
+          <div class="card-emoji">${escapeHtml(p.emoji)}</div>
           <div class="card-top-actions">
             ${moreMenuHTML(p)}
-            <button class="fav-btn ${isFav ? "on" : ""}" data-fav="${p.id}" title="收藏">${isFav ? HEART_FILL : HEART_LINE}</button>
+            <button class="fav-btn ${isFav ? "on" : ""}" data-fav="${escapeHtml(p.id)}" title="收藏">${isFav ? HEART_FILL : HEART_LINE}</button>
           </div>
         </div>
         <div>
@@ -146,7 +146,7 @@
         <div class="card-foot">
           ${statusSpan}
           <span style="display:flex;gap:6px;">
-            <button class="btn ghost sm cmp-add ${compareSet.has(p.id) ? "on" : ""}" data-cmp="${p.id}">${compareSet.has(p.id) ? "✓ 比較中" : "＋比較"}</button>
+            <button class="btn ghost sm cmp-add ${compareSet.has(p.id) ? "on" : ""}" data-cmp="${escapeHtml(p.id)}">${compareSet.has(p.id) ? "✓ 比較中" : "＋比較"}</button>
             <span class="btn ghost sm">看詳情</span>
           </span>
         </div>
@@ -231,7 +231,7 @@
       <h2>計畫比較</h2>
       <div class="cmp-table-wrap">
         <table class="cmp-table">
-          <tr><th></th>${col((p) => `<div style="font-size:26px;">${p.emoji}</div><div class="c-title">${escapeHtml(p.title)}</div><div class="c-brand">${escapeHtml(p.brand)}</div>`)}</tr>
+          <tr><th></th>${col((p) => `<div style="font-size:26px;">${escapeHtml(p.emoji)}</div><div class="c-title">${escapeHtml(p.title)}</div><div class="c-brand">${escapeHtml(p.brand)}</div>`)}</tr>
           <tr><th>產業</th>${col((p) => escapeHtml(p.category))}</tr>
           <tr><th>有薪</th>${col((p) => p.paid ? '<span class="tag paid">有薪</span>' : '<span class="tag unpaid">無薪</span>')}</tr>
           <tr><th>地區</th>${col((p) => escapeHtml(p.location || "—"))}</tr>
@@ -303,7 +303,7 @@
     zone.innerHTML = `${card}
       <div class="modal-actions">
         ${first}
-        <button class="btn ghost" id="modalFav" data-fav="${p.id}" data-id="${p.id}">${favSet.has(p.id) ? HEART_FILL + " 已收藏" : HEART_LINE + " 收藏"}</button>
+        <button class="btn ghost" id="modalFav" data-fav="${escapeHtml(p.id)}" data-id="${escapeHtml(p.id)}">${favSet.has(p.id) ? HEART_FILL + " 已收藏" : HEART_LINE + " 收藏"}</button>
         <button class="btn ghost" id="modalShare">🔗 分享</button>
       </div>
       ${sourceUrl ? `<div class="source-line">資料來源：${st === "open"
@@ -361,7 +361,7 @@
     body.innerHTML = `
       <button class="modal-close" id="modalClose">✕</button>
       <div class="modal-more">${moreMenuHTML(p)}</div>
-      <div class="modal-emoji">${p.emoji}</div>
+      <div class="modal-emoji">${escapeHtml(p.emoji)}</div>
       <h2>${p.title}</h2>
       <div class="m-brand">${p.brand}</div>
       <div class="m-tags">${paidTag}<span class="tag">${p.category}</span><span class="tag">${p.location}</span></div>
@@ -439,7 +439,7 @@
       const links = (window.DCARD_LINKS && window.DCARD_LINKS[p.id]) || [];
       box.innerHTML =
         links.map((l) =>
-          `<a class="dcard-rev" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">
+          `<a class="dcard-rev" href="${Safe.href(l.url)}" target="_blank" rel="noopener">
              <span class="dcard-rev-badge">Dcard</span>
              <span class="dcard-rev-title">${escapeHtml(l.title)}</span>
              <span class="dcard-rev-go">看全文 →</span>
@@ -460,7 +460,7 @@
     const acc = reviewAccounts[r.user_id];
     const who = r.anonymous ? `前 ${shortBrand} 大使` : (acc?.nickname || "校園大使");
     const avatar = (!r.anonymous && acc?.avatar_url)
-      ? `<img src="${escapeHtml(acc.avatar_url)}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle;" />`
+      ? `<img src="${Safe.src(acc.avatar_url)}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle;" />`
       : "👤";
     const stars = "★".repeat(r.rating || 0) + "☆".repeat(5 - (r.rating || 0));
     const rows = r.type === "interview"
@@ -474,8 +474,9 @@
       ${r.extra ? `<div class="rev-q">補充</div><div class="rev-a">${escapeHtml(r.extra)}</div>` : ""}
     </div>`;
   }
+  // 引號也要跳脫：這支的結果會放進 href="…"、src="…" 這類屬性裡
   function escapeHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c]));
   }
   // 短別名（逐格補充 modal 用；也順手把引號跳脫，因為會塞進 value="…"）
   function esc(s) { return escapeHtml(s).replace(/"/g, "&quot;"); }

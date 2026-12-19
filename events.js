@@ -11,7 +11,8 @@
   let mySignups = []; // 本機模式我報名的活動
   let activeType = "全部";
   function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
-  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+  // 引號也要跳脫：這支的結果會放進 href="…"、data-x="…" 這類屬性裡
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c])); }
 
   // 類型選單
   ["全部"].concat(window.EVENT_TYPES || []).forEach((t) => { const o = document.createElement("option"); o.value = t; o.textContent = t === "全部" ? "全部類型" : t; typeSel.appendChild(o); });
@@ -21,7 +22,7 @@
 
   let accountMap = {};
   function prof(id) { return accountMap[id] || profileMap[id] || { nickname: "大使", avatar: "👤" }; }
-  function av(p) { return p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />` : (p && p.avatar || "👤"); }
+  function av(p) { return p && p.avatar_url ? `<img src="${Safe.src(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />` : esc(p && p.avatar || "👤"); }
   function signupsOf(e) {
     // 本機模式：signupIds 內可能含 'me'
     return (e.signupIds || []).map((sid) => sid === "me" ? { nickname: "你", avatar: "🙂" } : prof(sid));
@@ -33,7 +34,7 @@
     const cap = e.capacity || 0;
     const full = cap && signups.length >= cap;
     const stack = signups.slice(0, 5).map(s => `<span class="mini" style="overflow:hidden;">${av(s)}</span>`).join("");
-    return `<div class="event-card" data-id="${e.id}">
+    return `<div class="event-card" data-id="${esc(e.id)}">
       <span class="ev-type">${esc(e.type)}</span>
       <div class="ev-title">${esc(e.title)}</div>
       <div class="ev-meta">
@@ -117,7 +118,7 @@
       <div class="attendee-grid">${attendees}</div>
       <div class="safety-tip">🛡️ 第一次見面建議約公共場所、結伴同行。覺得不對勁可截圖回報 UniEmbassy。</div>
       <div style="margin-top:16px;">${btn}
-        ${e.signupUrl ? `<a href="${esc(e.signupUrl)}" target="_blank" rel="noopener" class="btn ghost" style="width:100%;justify-content:center;margin-top:10px;">📋 前往報名表單 →</a>` : ""}
+        ${Safe.url(e.signupUrl) ? `<a href="${Safe.href(e.signupUrl)}" target="_blank" rel="noopener" class="btn ghost" style="width:100%;justify-content:center;margin-top:10px;">📋 前往報名表單 →</a>` : ""}
       </div>`;
     document.getElementById("emMask").classList.add("open");
     document.getElementById("emClose").onclick = () => document.getElementById("emMask").classList.remove("open");

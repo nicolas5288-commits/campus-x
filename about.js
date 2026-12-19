@@ -10,8 +10,9 @@
   }
 })();
 (async function () {
+  // 引號也要跳脫：這支的結果會放進 href="…"、src="…" 這類屬性裡
   function escapeHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c]));
   }
   // 從結構化欄位挑一句最有代表性的話當引言
   function pickQuote(r) {
