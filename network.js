@@ -12,7 +12,8 @@
   let activeSchool = "全部";
   let activeSkill = "全部專長";
   function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
-  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+  // 引號也要跳脫：這支的結果會放進 href="…"、data-x="…" 這類屬性裡
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c])); }
 
   // 篩選選單
   (window.SCHOOLS || ["全部"]).forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s === "全部" ? "全部學校" : s; schoolSel.appendChild(o); });
@@ -30,10 +31,10 @@
   }
 
   function avatarInner(p) {
-    return p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />` : (p.avatar || "👤");
+    return p.avatar_url ? `<img src="${Safe.src(p.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />` : esc(p.avatar || "👤");
   }
   function cardHTML(p) {
-    return `<div class="profile-card" data-id="${p.id}">
+    return `<div class="profile-card" data-id="${esc(p.id)}">
       <div class="pc-top">
         <div class="pc-avatar" style="overflow:hidden;">${avatarInner(p)}</div>
         <div>
@@ -92,8 +93,8 @@
   function openProfile(id) {
     const p = profiles.find((x) => x.id === id);
     if (!p) return;
-    const contact = p.contactOpen && p.igUrl
-      ? `<a href="${esc(p.igUrl)}" target="_blank" rel="noopener" class="btn" style="width:100%;justify-content:center;gap:8px;">${IG_ICON} 找 ${esc(p.nickname)} 聊聊（IG）</a>`
+    const contact = p.contactOpen && Safe.url(p.igUrl)
+      ? `<a href="${Safe.href(p.igUrl)}" target="_blank" rel="noopener" class="btn" style="width:100%;justify-content:center;gap:8px;">${IG_ICON} 找 ${esc(p.nickname)} 聊聊（IG）</a>`
       : `<div class="contact-locked">這位大使目前未開放聯繫</div>`;
     document.getElementById("pmBody").innerHTML = `
       <button class="modal-close" id="pmClose">✕</button>
@@ -112,7 +113,7 @@
       ${(p.experiences || []).map(e => `<div class="pm-exp-item">🎓 <b>${esc(e.programName)}</b> · ${esc(e.cohort || "")} · ${esc(e.year || "")}</div>`).join("") || "—"}
       <div style="margin-top:22px;">${contact}</div>
       <div style="margin-top:16px;text-align:center;">
-        <button type="button" class="report-link" data-report="${p.id}">🚩 檢舉這張名片</button>
+        <button type="button" class="report-link" data-report="${esc(p.id)}">🚩 檢舉這張名片</button>
       </div>`;
     document.getElementById("pmMask").classList.add("open");
     document.getElementById("pmClose").onclick = () => document.getElementById("pmMask").classList.remove("open");
@@ -159,7 +160,7 @@
   const ap = document.getElementById("avatarPicker");
   const preview = document.getElementById("avatarPreview");
   const clearBtn = document.getElementById("avatarClear");
-  function showEmojiPreview() { preview.innerHTML = pickedAvatar; }
+  function showEmojiPreview() { preview.textContent = pickedAvatar; }
   AVATARS.forEach((e, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "emoji-opt" + (i === 0 ? " sel" : ""); b.textContent = e;
@@ -179,7 +180,7 @@
     if (!f) return;
     pickedFile = f;
     previewUrl = await toPreview(f);
-    preview.innerHTML = previewUrl ? `<img src="${previewUrl}" alt="" />` : pickedAvatar;
+    preview.innerHTML = previewUrl ? `<img src="${Safe.src(previewUrl)}" alt="" />` : esc(pickedAvatar);
     clearBtn.style.display = "";
   };
   clearBtn.onclick = () => {
@@ -380,7 +381,7 @@
   const MEDALS = ["🥇", "🥈", "🥉"];
   function lbAv(row) {
     return row.avatar_url
-      ? `<img src="${esc(row.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
+      ? `<img src="${Safe.src(row.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
       : `<span>${esc((row.nickname || "?")[0])}</span>`;
   }
   function lbRowHTML(row, i) {

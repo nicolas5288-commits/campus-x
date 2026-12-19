@@ -9,7 +9,8 @@
   if (fMail) { if (cfg.CONTACT_EMAIL) fMail.href = "mailto:" + cfg.CONTACT_EMAIL + "?subject=UniEmbassy%20聯絡"; else fMail.style.display = "none"; }
 
   function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2400); }
-  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+  // 引號也要跳脫：這支的結果會放進 href="…"、data-x="…" 這類屬性裡
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c])); }
   function needLogin() { return DB.configured && !DB.getUser(); }
 
   let wishes = [];

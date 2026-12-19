@@ -2,7 +2,8 @@
 (function () {
   const DB = window.DB;
   function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
-  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+  // 引號也要跳脫：這支的結果會放進 href="…"、data-x="…" 這類屬性裡
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c])); }
 
   let allPrograms = [];
 
@@ -11,10 +12,10 @@
     const statusSpan = p.recruiting === false
       ? `<span class="deadline closed">${p.deadline ? "本梯已截止" : "招募時間見官方"}</span>`
       : `<span class="deadline">${p.deadline ? p.deadline + " 截止" : "隨到隨審"}</span>`;
-    return `<div class="card" data-id="${p.id}">
+    return `<div class="card" data-id="${esc(p.id)}">
       <div class="card-top">
-        <div class="card-emoji">${p.emoji || "📌"}</div>
-        <button class="fav-btn on" data-unfav="${p.id}" title="取消收藏"><svg class="fav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+        <div class="card-emoji">${esc(p.emoji || "📌")}</div>
+        <button class="fav-btn on" data-unfav="${esc(p.id)}" title="取消收藏"><svg class="fav-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
       </div>
       <div><h3>${esc(p.title)}</h3><div class="brand">${esc(p.brand)}</div></div>
       <div class="desc">${esc(p.summary || "")}</div>
@@ -72,7 +73,7 @@
   document.getElementById("accAvatarFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     accPickedFile = f; accPreviewUrl = await toPreview(f);
-    accPreview.innerHTML = accPreviewUrl ? `<img src="${accPreviewUrl}" alt="" />` : "🙂";
+    accPreview.innerHTML = accPreviewUrl ? `<img src="${Safe.src(accPreviewUrl)}" alt="" />` : "🙂";
     accClear.style.display = "";
   };
   accClear.onclick = () => {
@@ -85,7 +86,7 @@
     let acc = null;
     try { acc = await DB.getMyAccount(); } catch {}
     document.getElementById("accNickname").value = acc?.nickname || "";
-    if (acc?.avatar_url) { accPreview.innerHTML = `<img src="${acc.avatar_url}" alt="" />`; accClear.style.display = ""; }
+    if (acc?.avatar_url) { accPreview.innerHTML = `<img src="${Safe.src(acc.avatar_url)}" alt="" />`; accClear.style.display = ""; }
     else { accPreview.innerHTML = "🙂"; accClear.style.display = "none"; }
   }
   document.getElementById("accSave").onclick = async () => {
