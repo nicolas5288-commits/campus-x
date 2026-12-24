@@ -13,6 +13,7 @@ import { readFile, writeFile, mkdir, rm, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CSP_META } from "./csp.mjs";
 import { fillHomePrograms, programsFingerprint, stampHomeUpdated, taipeiToday } from "./home-page.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -124,6 +125,7 @@ function pageHTML(p, slug, stories = []) {
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
+${CSP_META}
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(desc)}" />
@@ -208,22 +210,13 @@ ${ld ? `  <script type="application/ld+json">\n${jsonLd(ld)}\n  </script>\n` : "
   </div>
 
   <div class="toast" id="toast"></div>
-  <script>
-    document.getElementById("copyBtn").onclick = function () {
-      var url = document.getElementById("shareUrl").textContent;
-      var btn = this;
-      function done() { btn.textContent = "已複製 ✓"; setTimeout(function () { btn.textContent = "複製連結"; }, 2000); }
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("手動複製這個連結：", url); });
-      else prompt("手動複製這個連結：", url);
-    };
-  </script>
   <script src="/install.js?v=${ASSET_VER}"></script>
   <!-- 會員登入＋報名連結的鎖。沒有報名連結的頁面也要載：從首頁彈窗按 Google 登入，會跳回這一頁收登入結果 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
   <script src="/config.js?v=${ASSET_VER}"></script>
   <script src="/db.js?v=${ASSET_VER}"></script>
   <script src="/applygate.js?v=${ASSET_VER}"></script>
-  <script>if (window.ApplyGate) window.ApplyGate.mountPage();</script>
+  <script src="/ppage.js?v=${ASSET_VER}"></script>
 </body>
 </html>
 `;
